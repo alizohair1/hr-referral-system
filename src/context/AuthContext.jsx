@@ -14,14 +14,32 @@ export function AuthProvider({ children }) {
     setProfile(data ?? null)
   }
 
+  // Keep Supabase Realtime auth in sync with the current session, so
+  // WebSocket subscriptions (useReferrals) connect with the user JWT
+  // instead of just the anon key. Prevents /realtime/v1/websocket 401 loops.
+  // Wrapped in try/catch so any API surface change can never crash the app.
+  function syncRealtimeAuth(currentSession) {
+    try {
+      if (currentSession?.access_token) {
+        supabase.realtime.setAuth(currentSession.access_token)
+      } else {
+        supabase.realtime.setAuth(null)
+      }
+    } catch (e) {
+      console.warn('Realtime setAuth failed:', e)
+    }
+  }
+
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session)
+      syncRealtimeAuth(data.session)
       if (data.session) await loadProfile(data.session.user.id)
       setLoading(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange(async (_e, s) => {
       setSession(s)
+      syncRealtimeAuth(s)
       if (s) await loadProfile(s.user.id)
       else setProfile(null)
     })
@@ -36,7 +54,6 @@ export function AuthProvider({ children }) {
       body: { email, password, full_name, role, branch },
     })
     if (error) {
-      // surface the function's JSON error message if present
       let msg = error.message
       try { const ctx = await error.context?.json(); if (ctx?.error) msg = ctx.error } catch {}
       throw new Error(msg)
