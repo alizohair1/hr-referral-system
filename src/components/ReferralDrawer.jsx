@@ -401,6 +401,14 @@ function EditForm({ referral, onSaved, onCancel }) {
         p_reason:      'Not recommended',
       })
       if (error) throw error
+      // FIX: clear the BL-pending flag so the app no longer shows as
+      // "Sent to BL" in All Applications, appears in the pipeline's
+      // Rejected section, and leaves the BL's OJE queue.
+      const { error: flagError } = await supabase
+        .from('referrals')
+        .update({ bl_oje_pending: false })
+        .eq('id', referral.id)
+      if (flagError) throw flagError
       onSaved()
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
@@ -521,6 +529,11 @@ function ReferralDrawer({ referral, onClose, canAct }) {
     const { error } = await supabase.rpc('move_stage', {
       p_referral_id: referral.id, p_to_stage: to, p_reason: reason || null,
     })
+    // FIX: when an app reaches a final stage, always clear the BL-pending
+    // flag so it can't stay stuck displaying as "Sent to BL".
+    if (!error && ['accepted', 'rejected'].includes(to) && referral.bl_oje_pending) {
+      await supabase.from('referrals').update({ bl_oje_pending: false }).eq('id', referral.id)
+    }
     setBusy(false)
     if (error) alert(error.message)
     else onClose()
