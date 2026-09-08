@@ -4,7 +4,7 @@ import { useReferrals } from '../../hooks/useReferrals'
 import { useAuth } from '../../context/AuthContext'
 import { Stat, Spinner, Button, Field, inputCls } from '../../components/ui'
 import FormBuilder from '../../components/FormBuilder'
-import { UserPlus, CheckCircle2, Pencil, Trash2, X, KeyRound } from 'lucide-react'
+import { UserPlus, CheckCircle2, Pencil, Trash2, X } from 'lucide-react'
 import { STAGES } from '../../lib/constants'
 
 const EMPTY = { full_name: '', email: '', password: '', role: 'bl', branch: '' }
@@ -21,67 +21,6 @@ function ConfirmDialog({ message, onConfirm, onCancel }) {
           <Button variant="reject" onClick={onConfirm}>Delete</Button>
           <Button variant="ghost" onClick={onCancel}>Cancel</Button>
         </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Reset password modal ─────────────────────────────────────────────────────
-function ResetPasswordModal({ user, onClose }) {
-  const { resetUserPassword } = useAuth()
-  const [password, setPassword]         = useState('')
-  const [forceChange, setForceChange]   = useState(true)
-  const [busy, setBusy]                 = useState(false)
-  const [err, setErr]                   = useState('')
-  const [ok, setOk]                     = useState('')
-
-  async function submit(e) {
-    e.preventDefault(); setErr(''); setOk(''); setBusy(true)
-    try {
-      await resetUserPassword(user.id, password, forceChange)
-      setOk(`Password reset for ${user.email}.` + (forceChange ? ' They must set a new one on next login.' : ''))
-      setPassword('')
-    } catch (e) { setErr(e.message) } finally { setBusy(false) }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative bg-white p-6 max-w-sm w-full mx-4 shadow-xl space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display font-700">Reset password</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
-        </div>
-        <p className="text-sm text-gray-500">
-          Setting a new password for <span className="font-medium text-ink">{user.full_name}</span> ({user.email}).
-        </p>
-        <form onSubmit={submit} className="space-y-4">
-          <Field label="New password" required>
-            <input
-              className={inputCls}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              placeholder="min 6 characters"
-              autoComplete="new-password"
-            />
-          </Field>
-          <label className="flex items-center gap-2 text-sm text-gray-600">
-            <input
-              type="checkbox"
-              checked={forceChange}
-              onChange={(e) => setForceChange(e.target.checked)}
-            />
-            Require them to change it again on next login
-          </label>
-          {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
-          {ok  && <div className="text-sm text-moss bg-moss/10 border border-moss/30 px-3 py-2 flex items-center gap-2"><CheckCircle2 size={15}/>{ok}</div>}
-          <div className="flex gap-3">
-            <Button type="submit" disabled={busy}>{busy ? <Spinner /> : 'Reset password'}</Button>
-            <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
-          </div>
-        </form>
       </div>
     </div>
   )
@@ -104,9 +43,6 @@ export default function AdminPanel() {
   const [editForm, setEditForm]   = useState({})
   const [editBusy, setEditBusy]   = useState(false)
   const [editErr, setEditErr]     = useState('')
-
-  // reset password
-  const [resetUser, setResetUser] = useState(null) // user object having password reset
 
   // delete confirm
   const [confirmDelete, setConfirmDelete] = useState(null) // { type: 'user'|'application', id, label }
@@ -238,7 +174,7 @@ export default function AdminPanel() {
       <section className="ledger overflow-hidden">
         <div className="p-6 pb-3">
           <h2 className="font-display text-lg font-700">Users & roles</h2>
-          <p className="text-sm text-gray-500">Edit, change roles, reset passwords, or delete users.</p>
+          <p className="text-sm text-gray-500">Edit, change roles, or delete users.</p>
         </div>
         <table className="w-full text-sm">
           <thead className="bg-[#f0efe9] text-left font-mono text-xs uppercase tracking-wide text-gray-500">
@@ -272,10 +208,6 @@ export default function AdminPanel() {
                     <button onClick={() => startEdit(u)}
                       className="p-1.5 hover:bg-[#f0efe9] text-gray-500 hover:text-accent" title="Edit">
                       <Pencil size={14} />
-                    </button>
-                    <button onClick={() => setResetUser(u)}
-                      className="p-1.5 hover:bg-[#f0efe9] text-gray-500 hover:text-accent" title="Reset password">
-                      <KeyRound size={14} />
                     </button>
                     <button
                       onClick={() => setConfirmDelete({ type: 'user', id: u.id, label: u.full_name })}
@@ -313,12 +245,19 @@ export default function AdminPanel() {
                   <td className="px-5 py-3 font-medium">{r.candidate_name}</td>
                   <td className="px-4 py-3 hidden sm:table-cell text-gray-600">{r.position || '—'}</td>
                   <td className="px-4 py-3">
-                    <span className="font-mono text-xs px-2 py-0.5 rounded"
-                      style={{ background: (STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999') + '22',
-                               color: STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999' }}>
-                      {r.bl_oje_pending ? 'Sent to BL' : (STAGES[r.stage]?.label || r.stage)}
-                    </span>
-                  </td>
+  <div className="flex items-center gap-2 flex-wrap">
+    <span className="font-mono text-xs px-2 py-0.5 rounded"
+      style={{ background: (STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999') + '22',
+               color: STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999' }}>
+      {r.bl_oje_pending ? 'Sent to BL' : (STAGES[r.stage]?.label || r.stage)}
+    </span>
+    {r.decision_reason === 'No Show' && (
+      <span className="font-mono text-xs px-2 py-0.5 rounded bg-clay/10 text-clay border border-clay/20">
+        No Show
+      </span>
+    )}
+  </div>
+</td>
                   <td className="px-4 py-3 hidden md:table-cell text-gray-500 font-mono text-xs">
                     {new Date(r.created_at).toLocaleDateString()}
                   </td>
@@ -376,11 +315,6 @@ export default function AdminPanel() {
             </form>
           </div>
         </div>
-      )}
-
-      {/* ── Reset password modal ── */}
-      {resetUser && (
-        <ResetPasswordModal user={resetUser} onClose={() => setResetUser(null)} />
       )}
 
       {/* ── Confirm delete dialog ── */}
