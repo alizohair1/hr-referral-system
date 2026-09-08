@@ -3,111 +3,69 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { OJE_FIELDS, OJE_RATING_IDS, OJE_SCORE_FORMULA, STAGES } from '../../lib/constants'
 import { StageBadge, Button, Field, inputCls, Spinner, Empty } from '../../components/ui'
-import { X, Clock, ChevronDown, ChevronUp } from 'lucide-react'
-import { useEffect as useEff } from 'react'
+import { X, Clock, ChevronDown, ChevronUp, UserX } from 'lucide-react'
 
-// ─── Rating widget ────────────────────────────────────────────────────────────
 function RatingInput({ value, onChange }) {
   return (
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" onClick={() => onChange(n)}
           className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
-            ${value >= n
-              ? 'bg-accent text-white border-accent'
-              : 'bg-white text-gray-400 border-[#d8d6cf] hover:border-accent hover:text-accent'}`}>
+            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-[#d8d6cf] hover:border-accent hover:text-accent'}`}>
           {n}
         </button>
       ))}
-      {value > 0 && (
-        <button type="button" onClick={() => onChange(0)}
-          className="ml-2 text-xs text-gray-400 hover:text-clay underline">clear</button>
-      )}
+      {value > 0 && <button type="button" onClick={() => onChange(0)} className="ml-2 text-xs text-gray-400 hover:text-clay underline">clear</button>}
     </div>
   )
 }
 
-// ─── Auto score display ───────────────────────────────────────────────────────
-function AutoScoreDisplay({ value, max }) {
+function AutoScoreDisplay({ value }) {
   const filled = value != null && value !== ''
   return (
-    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${
-      filled ? 'bg-moss/10 border-moss/30' : 'bg-[#f9f8f5] border-[#e4e2db]'
-    }`}>
-      <span className={`font-display text-xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>
-        {filled ? value : '—'}
-      </span>
-      <span className="text-xs text-gray-500">out of {max} · auto-calculated</span>
+    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-[#f9f8f5] border-[#e4e2db]'}`}>
+      <span className={`font-display text-xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>{filled ? value : '—'}</span>
+      <span className="text-xs text-gray-500">auto-calculated</span>
     </div>
   )
 }
 
-// ─── OJE Form (BL fills this inside the drawer) ───────────────────────────────
 function OJEForm({ referral, onSubmitted }) {
   const [answers, setAnswers] = useState({})
   const [busy, setBusy]       = useState(false)
   const [err, setErr]         = useState('')
   const [open, setOpen]       = useState(true)
-
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
 
-  // auto-calculate OJE overall score
   useEffect(() => {
-    const vals      = OJE_RATING_IDS.map((id) => Number(answers[id]) || 0)
+    const vals = OJE_RATING_IDS.map((id) => Number(answers[id]) || 0)
     const allFilled = vals.every((v) => v > 0)
-    if (allFilled) {
-      setAnswers((a) => ({ ...a, oje_overall: OJE_SCORE_FORMULA(vals.reduce((x, y) => x + y, 0)) }))
-    } else {
-      setAnswers((a) => ({ ...a, oje_overall: '' }))
-    }
-  }, [
-    answers.oje_grasp, answers.oje_energy, answers.oje_hygiene,
-    answers.oje_listening, answers.oje_patience, answers.oje_teamwork, answers.oje_willingness,
-  ])
+    if (allFilled) setAnswers((a) => ({ ...a, oje_overall: OJE_SCORE_FORMULA(vals.reduce((x, y) => x + y, 0)) }))
+    else setAnswers((a) => ({ ...a, oje_overall: '' }))
+  }, [answers.oje_grasp, answers.oje_energy, answers.oje_hygiene, answers.oje_listening, answers.oje_patience, answers.oje_teamwork, answers.oje_willingness])
 
   async function submit(e) {
-    e.preventDefault()
-    setErr('')
-    // validate required OJE fields (skip auto_score)
+    e.preventDefault(); setErr('')
     for (const f of OJE_FIELDS) {
       if (!f.required || f.type === 'auto_score') continue
-      const v     = answers[f.id]
-      const empty = v == null || v === '' || v === 0
-      if (empty) return setErr(`Please fill: ${f.label}`)
+      const v = answers[f.id]
+      if (v == null || v === '' || v === 0) return setErr(`Please fill: ${f.label}`)
     }
-
     setBusy(true)
     try {
-      // build OJE snapshot
       const ojeSnapshot = {}
       for (const f of OJE_FIELDS) {
         const v = answers[f.id]
-        if (v !== undefined && v !== '' && v !== 0) {
-          ojeSnapshot[f.id] = { label: f.label, type: f.type, value: v }
-        }
+        if (v !== undefined && v !== '' && v !== 0) ojeSnapshot[f.id] = { label: f.label, type: f.type, value: v }
       }
-
-      // merge OJE answers into existing answers, clear bl_oje_pending, move to inbox for HR
-      const { data: current } = await supabase
-        .from('referrals').select('answers').eq('id', referral.id).single()
-
+      const { data: current } = await supabase.from('referrals').select('answers').eq('id', referral.id).single()
       const merged = { ...(current?.answers || {}), ...ojeSnapshot }
-
       const { error } = await supabase.from('referrals')
-        .update({
-          answers:        merged,
-          bl_oje_pending: false,
-          stage:          'inbox', // goes back to HR inbox
-        })
+        .update({ answers: merged, bl_oje_pending: false, stage: 'inbox' })
         .eq('id', referral.id)
-
       if (error) throw error
       onSubmitted?.()
-    } catch (e) {
-      setErr(e.message)
-    } finally {
-      setBusy(false)
-    }
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
 
   return (
@@ -117,14 +75,13 @@ function OJEForm({ referral, onSubmitted }) {
         <span>OJE Form — fill and send back to HR</span>
         {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </button>
-
       {open && (
         <form onSubmit={submit} className="ledger-tight p-4 space-y-4">
           {OJE_FIELDS.map((f) => {
             if (f.type === 'auto_score') return (
               <div key={f.id}>
                 <div className="font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{f.label}</div>
-                <AutoScoreDisplay value={answers[f.id]} max={40} />
+                <AutoScoreDisplay value={answers[f.id]} />
               </div>
             )
             return (
@@ -132,79 +89,87 @@ function OJEForm({ referral, onSubmitted }) {
                 <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">
                   {f.label}{f.required && <span className="text-clay"> *</span>}
                 </label>
-                {f.type === 'rating' && (
-                  <RatingInput value={answers[f.id] ?? 0} onChange={setAns(f.id)} />
-                )}
+                {f.type === 'rating' && <RatingInput value={answers[f.id] ?? 0} onChange={setAns(f.id)} />}
                 {f.type === 'dropdown' && (
-                  <select className={inputCls} value={answers[f.id] ?? ''}
-                    onChange={(e) => setAns(f.id)(e.target.value)}>
+                  <select className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)}>
                     <option value="">Select…</option>
                     {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 )}
-                {f.type === 'date' && (
-                  <input type="date" className={inputCls} value={answers[f.id] ?? ''}
-                    onChange={(e) => setAns(f.id)(e.target.value)} />
-                )}
-                {f.type === 'number' && (
-                  <input type="number" className={inputCls} value={answers[f.id] ?? ''}
-                    onChange={(e) => setAns(f.id)(e.target.value)} />
-                )}
-                {f.type === 'long_text' && (
-                  <textarea className={inputCls} rows={3} value={answers[f.id] ?? ''}
-                    onChange={(e) => setAns(f.id)(e.target.value)} />
-                )}
-                {f.type === 'short_text' && (
-                  <input type="text" className={inputCls} value={answers[f.id] ?? ''}
-                    onChange={(e) => setAns(f.id)(e.target.value)} />
-                )}
+                {f.type === 'date' && <input type="date" className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
+                {f.type === 'number' && <input type="number" className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
+                {f.type === 'long_text' && <textarea className={inputCls} rows={3} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
+                {f.type === 'short_text' && <input type="text" className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
               </div>
             )
           })}
-
           {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
-          <Button type="submit" disabled={busy}>
-            {busy ? <Spinner /> : 'Submit OJE & send back to HR'}
-          </Button>
+          <Button type="submit" disabled={busy}>{busy ? <Spinner /> : 'Submit OJE & send back to HR'}</Button>
         </form>
       )}
     </section>
   )
 }
 
-// ─── Detail drawer ────────────────────────────────────────────────────────────
 function InboxDrawer({ referral, onClose, onSubmitted }) {
   const [events, setEvents] = useState([])
+  const [busy, setBusy]     = useState(false)
+  const [err, setErr]       = useState('')
 
   useEffect(() => {
     if (!referral) return
-    supabase.from('referral_events')
-      .select('*, actor:actor_id(full_name)')
+    supabase.from('referral_events').select('*, actor:actor_id(full_name)')
       .eq('referral_id', referral.id).order('created_at')
       .then(({ data }) => setEvents(data ?? []))
   }, [referral])
 
   if (!referral) return null
 
-  // show HR's interview answers (what HR filled when creating)
   const rawAnswers = referral.answers && typeof referral.answers === 'object' ? referral.answers : {}
   const hrEntries  = Object.entries(rawAnswers)
     .filter(([k]) => k !== 'hr_interview')
     .map(([, v]) => v)
-    .filter((a) => a && a.value != null && a.value !== '')
+    .filter((a) => a && a.label && a.type && a.value != null && a.value !== '')
+
+  async function markNoShow() {
+    if (!confirm('Mark as No Show? This will reject the application and notify HR.')) return
+    setBusy(true); setErr('')
+    try {
+      const { error } = await supabase.from('referrals')
+        .update({ bl_oje_pending: false, stage: 'rejected', decision_reason: 'No Show' })
+        .eq('id', referral.id)
+      if (error) throw error
+
+      await supabase.from('referral_events').insert({
+        referral_id: referral.id,
+        from_stage:  'inbox',
+        to_stage:    'rejected',
+        note:        'No Show — marked by BL',
+      })
+
+      onSubmitted?.()
+      onClose()
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div className="relative w-full max-w-md bg-paper h-full overflow-auto shadow-2xl">
 
-        {/* Header */}
         <div className="sticky top-0 bg-ink text-paper px-6 py-4 flex items-center justify-between">
           <div>
             <div className="font-display text-lg font-700">{referral.candidate_name}</div>
             <div className="text-white/60 text-sm">Sent by HR · OJE required</div>
           </div>
-          <button onClick={onClose} className="text-white/70 hover:text-white"><X size={20} /></button>
+          <div className="flex items-center gap-2">
+            <button onClick={markNoShow} disabled={busy}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-clay bg-white border border-clay/40 hover:bg-clay/10 transition disabled:opacity-50">
+              <UserX size={13} />
+              {busy ? '…' : 'No Show'}
+            </button>
+            <button onClick={onClose} className="text-white/70 hover:text-white"><X size={20} /></button>
+          </div>
         </div>
 
         <div className="p-6 space-y-6">
@@ -214,7 +179,9 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
             HR has sent this candidate for OJE evaluation. Fill the OJE form below and send back.
           </div>
 
-          {/* HR Interview answers (read-only) */}
+          {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
+
+          {/* HR Interview answers */}
           {hrEntries.length > 0 && (
             <section>
               <h3 className="font-mono text-xs uppercase tracking-widest text-gray-500 mb-2">HR Interview Details</h3>
@@ -241,14 +208,11 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
               <ol className="space-y-2">
                 {events.map((e) => (
                   <li key={e.id} className="flex items-start gap-3 text-sm">
-                    <span className="w-2 h-2 rounded-full mt-1.5 shrink-0"
-                      style={{ background: STAGES[e.to_stage]?.color ?? '#999' }} />
+                    <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: STAGES[e.to_stage]?.color ?? '#999' }} />
                     <div>
                       <span className="font-medium">{STAGES[e.to_stage]?.label || e.to_stage}</span>
                       {e.note && <span className="text-gray-500"> — {e.note}</span>}
-                      <div className="text-xs text-gray-400">
-                        {e.actor?.full_name} · {new Date(e.created_at).toLocaleString()}
-                      </div>
+                      <div className="text-xs text-gray-400">{e.actor?.full_name} · {new Date(e.created_at).toLocaleString()}</div>
                     </div>
                   </li>
                 ))}
@@ -261,7 +225,6 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
   )
 }
 
-// ─── Main BL Inbox page ───────────────────────────────────────────────────────
 export default function BLInbox() {
   const { profile }           = useAuth()
   const [rows, setRows]       = useState([])
@@ -296,9 +259,7 @@ export default function BLInbox() {
       <header>
         <div className="font-mono text-xs uppercase tracking-widest text-gray-500">Branch leader</div>
         <h1 className="font-display text-3xl font-700 mt-1">HR Inbox</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Applications sent by HR for OJE evaluation at your branch.
-        </p>
+        <p className="text-sm text-gray-500 mt-1">Applications sent by HR for OJE evaluation at your branch.</p>
       </header>
 
       {rows.length === 0
@@ -310,9 +271,7 @@ export default function BLInbox() {
                 className="ledger p-4 text-left hover:border-accent transition">
                 <div className="flex justify-between items-start gap-2">
                   <div className="font-display font-700 truncate">{r.candidate_name}</div>
-                  <span className="font-mono text-[10px] text-gray-400 shrink-0">
-                    {new Date(r.created_at).toLocaleDateString()}
-                  </span>
+                  <span className="font-mono text-[10px] text-gray-400 shrink-0">{new Date(r.created_at).toLocaleDateString()}</span>
                 </div>
                 <div className="text-sm text-gray-600 mt-0.5">{r.position || '—'}</div>
                 <div className="mt-3 pt-3 border-t border-[#eee] flex items-center justify-between text-xs">
@@ -325,13 +284,7 @@ export default function BLInbox() {
         )
       }
 
-      {sel && (
-        <InboxDrawer
-          referral={sel}
-          onClose={() => setSel(null)}
-          onSubmitted={load}
-        />
-      )}
+      {sel && <InboxDrawer referral={sel} onClose={() => setSel(null)} onSubmitted={load} />}
     </div>
   )
 }
