@@ -10,7 +10,6 @@ import { STAGES } from '../../lib/constants'
 const EMPTY = { full_name: '', email: '', password: '', role: 'bl', branch: '' }
 const BRANCHES = ['Phase 6', 'CC', 'Bahria Town', 'Cloud Kitchen', 'Valencia', 'Johar Town', 'Emporium']
 
-// ─── Confirm dialog ───────────────────────────────────────────────────────────
 function ConfirmDialog({ message, onConfirm, onCancel }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -31,21 +30,15 @@ export default function AdminPanel() {
   const { createUser } = useAuth()
   const [users, setUsers]       = useState([])
   const [savingId, setSavingId] = useState(null)
-
-  // create user form
   const [nu, setNu]             = useState(EMPTY)
   const [creating, setCreating] = useState(false)
   const [createErr, setCreateErr] = useState('')
   const [createOk, setCreateOk]   = useState('')
-
-  // edit user
-  const [editUser, setEditUser]   = useState(null) // user object being edited
+  const [editUser, setEditUser]   = useState(null)
   const [editForm, setEditForm]   = useState({})
   const [editBusy, setEditBusy]   = useState(false)
   const [editErr, setEditErr]     = useState('')
-
-  // delete confirm
-  const [confirmDelete, setConfirmDelete] = useState(null) // { type: 'user'|'application', id, label }
+  const [confirmDelete, setConfirmDelete] = useState(null)
 
   async function loadUsers() {
     const { data } = await supabase.from('profiles').select('*').order('created_at')
@@ -72,7 +65,6 @@ export default function AdminPanel() {
     setSavingId(null)
   }
 
-  // ── Edit user ──────────────────────────────────────────────────────────────
   function startEdit(u) {
     setEditUser(u)
     setEditForm({ full_name: u.full_name, branch: u.branch || '', role: u.role })
@@ -91,16 +83,12 @@ export default function AdminPanel() {
     } catch (e) { setEditErr(e.message) } finally { setEditBusy(false) }
   }
 
-  // ── Delete user ────────────────────────────────────────────────────────────
   async function deleteUser(id) {
-    // delete from auth via admin API isn't available client-side
-    // so we just delete the profile — auth user remains but can't log in usefully
     await supabase.from('profiles').delete().eq('id', id)
     await loadUsers()
     setConfirmDelete(null)
   }
 
-  // ── Delete application ─────────────────────────────────────────────────────
   async function deleteApplication(id) {
     await supabase.from('referrals').delete().eq('id', id)
     await reloadReferrals()
@@ -209,8 +197,7 @@ export default function AdminPanel() {
                       className="p-1.5 hover:bg-[#f0efe9] text-gray-500 hover:text-accent" title="Edit">
                       <Pencil size={14} />
                     </button>
-                    <button
-                      onClick={() => setConfirmDelete({ type: 'user', id: u.id, label: u.full_name })}
+                    <button onClick={() => setConfirmDelete({ type: 'user', id: u.id, label: u.full_name })}
                       className="p-1.5 hover:bg-clay/10 text-clay" title="Delete">
                       <Trash2 size={14} />
                     </button>
@@ -222,7 +209,7 @@ export default function AdminPanel() {
         </table>
       </section>
 
-      {/* ── All applications (admin can delete) ── */}
+      {/* ── All applications ── */}
       <section className="ledger overflow-hidden">
         <div className="p-6 pb-3">
           <h2 className="font-display text-lg font-700">All applications</h2>
@@ -245,25 +232,26 @@ export default function AdminPanel() {
                   <td className="px-5 py-3 font-medium">{r.candidate_name}</td>
                   <td className="px-4 py-3 hidden sm:table-cell text-gray-600">{r.position || '—'}</td>
                   <td className="px-4 py-3">
-  <div className="flex items-center gap-2 flex-wrap">
-    <span className="font-mono text-xs px-2 py-0.5 rounded"
-      style={{ background: (STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999') + '22',
-               color: STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999' }}>
-      {r.bl_oje_pending ? 'Sent to BL' : (STAGES[r.stage]?.label || r.stage)}
-    </span>
-    {r.decision_reason === 'No Show' && (
-      <span className="font-mono text-xs px-2 py-0.5 rounded bg-clay/10 text-clay border border-clay/20">
-        No Show
-      </span>
-    )}
-  </div>
-</td>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-xs px-2 py-0.5 rounded"
+                        style={{
+                          background: (STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999') + '22',
+                          color: STAGES[r.bl_oje_pending ? 'sent_to_bl' : r.stage]?.color ?? '#999'
+                        }}>
+                        {r.bl_oje_pending ? 'Sent to BL' : (STAGES[r.stage]?.label || r.stage)}
+                      </span>
+                      {r.decision_reason === 'No Show' && (
+                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-clay/10 text-clay border border-clay/20">
+                          No Show
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-3 hidden md:table-cell text-gray-500 font-mono text-xs">
                     {new Date(r.created_at).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-3">
-                    <button
-                      onClick={() => setConfirmDelete({ type: 'application', id: r.id, label: r.candidate_name })}
+                    <button onClick={() => setConfirmDelete({ type: 'application', id: r.id, label: r.candidate_name })}
                       className="p-1.5 hover:bg-clay/10 text-clay" title="Delete application">
                       <Trash2 size={14} />
                     </button>
