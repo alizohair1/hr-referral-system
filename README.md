@@ -24,14 +24,11 @@ Claiming uses a Postgres function `claim_referral()` with an atomic conditional 
 
 ---
 
-## Custom refer form (admin-built)
+## Form fields (edited by HR and admin)
 
-The branch leader's refer form is **built by the admin**, like a mini Microsoft Forms. Only **candidate name** and **CV upload** are fixed; every other question is a custom field you define.
+The **OJE form**, the **Interview form** and the extra questions on the branch leader's refer form all live in the `form_fields` table. Only **candidate name** and **CV upload** are fixed.
 
-In the Admin panel → **Referral form fields** you can:
-- Add fields with 7 types: short text, long text, number, dropdown, checkboxes, date, yes/no
-- Mark fields required, reorder them (up/down), hide/show, edit, or delete
-- Dropdown/checkbox fields take one option per line
+HR (**Form fields** in the sidebar) and admins (Admin panel) can add, edit, reorder, hide or delete any field. Types: short text, long text, number, dropdown, checkboxes, date, yes/no and rating (1–5). The OJE and interview scores are calculated from whichever rating fields the form has. Dropdown/checkbox fields take one option per line.
 
 Answers are stored per-referral in a JSON column, with a label snapshot so the HR view stays correct even if a field is later renamed or removed.
 

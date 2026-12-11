@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { LayoutDashboard, FilePlus2, Inbox, Users, LogOut, ListChecks, TableProperties, PlusCircle } from 'lucide-react'
+import { LayoutDashboard, FilePlus2, Inbox, Users, LogOut, ListChecks, TableProperties, PlusCircle, SlidersHorizontal } from 'lucide-react'
 import { Pot } from './Mascot'
 
 const navByRole = {
@@ -14,7 +14,8 @@ const navByRole = {
     { to: '/hr',               label: 'Dashboard',          short: 'Home',   icon: LayoutDashboard, end: true },
     { to: '/hr/board',         label: 'Pipeline',           short: 'Board',  icon: Inbox },
     { to: '/hr/applications',  label: 'All applications',   short: 'All',    icon: TableProperties },
-    { to: '/hr/create',        label: 'Create application', short: 'Create', icon: PlusCircle },
+    { to: '/hr/create',  label: 'Create application', short: 'Create', icon: PlusCircle },
+    { to: '/hr/forms',   label: 'Form fields',        short: 'Forms',  icon: SlidersHorizontal },
   ],
   ol: [
     { to: '/ol',        label: 'My candidates',      short: 'Mine',   icon: ListChecks, end: true },

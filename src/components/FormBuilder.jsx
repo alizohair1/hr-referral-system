@@ -1,51 +1,16 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useFormFields } from '../hooks/useFormFields'
-import { FIELD_TYPES, OJE_FIELDS, INTERVIEW_FIELDS } from '../lib/constants'
+import { FIELD_TYPES } from '../lib/constants'
 import { Button, Field, inputCls, Spinner } from './ui'
-import { Plus, Trash2, ArrowUp, ArrowDown, Pencil, X, GripVertical, Lock } from 'lucide-react'
+import { Plus, Trash2, ArrowUp, ArrowDown, Pencil, X, GripVertical } from 'lucide-react'
 
-const BLANK = { label: '', field_type: 'short_text', required: false, optionsText: '' }
+const BLANK = { form: 'interview', label: '', field_type: 'short_text', required: false, optionsText: '' }
 
-// ─── Fixed form preview banner ────────────────────────────────────────────────
-function FixedFormBanner({ title, filledBy, fields }) {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <div className="border border-line bg-soft mb-3">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-3 py-2.5 text-left"
-      >
-        <div className="flex items-center gap-2">
-          <Lock size={13} className="text-gray-400 shrink-0" />
-          <div>
-            <div className="text-sm font-medium">{title}</div>
-            <div className="font-mono text-[11px] uppercase tracking-wide text-gray-400">
-              Fixed · {filledBy} · {fields.length} fields · cannot be edited here
-            </div>
-          </div>
-        </div>
-        <span className="font-mono text-[11px] text-gray-400 shrink-0 ml-2">
-          {open ? 'HIDE' : 'SHOW'} FIELDS
-        </span>
-      </button>
-
-      {open && (
-        <ol className="border-t border-line px-3 py-2 space-y-1">
-          {fields.map((f) => (
-            <li key={f.id} className="flex items-center gap-2 py-1 text-sm text-gray-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-300 shrink-0" />
-              <span>{f.label}</span>
-              {f.required && <span className="text-clay text-xs">*</span>}
-              <span className="font-mono text-[11px] text-gray-400 ml-auto">{f.type}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  )
+const FORMS = {
+  interview: 'Interview form',
+  oje:       'OJE form',
+  extra:     'Additional questions (branch leader refer form)',
 }
 
 // ─── Main FormBuilder ─────────────────────────────────────────────────────────
@@ -60,8 +25,9 @@ export default function FormBuilder() {
   const upd = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
   function startEdit(f) {
-    setEditingId(f.id)
+    setEditingId(f.rowId)
     setForm({
+      form: f.form,
       label: f.label,
       field_type: f.field_type,
       required: f.required,
@@ -90,8 +56,12 @@ export default function FormBuilder() {
           .eq('id', editingId)
         if (error) throw error
       } else {
-        const nextOrder = fields.length ? Math.max(...fields.map((f) => f.sort_order)) + 1 : 1
+        const nextOrder = Math.max(0, ...fields.filter((f) => f.form === form.form).map((f) => f.sort_order)) + 1
+        // the oje_/iv_ prefix is how an answer is matched back to its form
+        const prefix = { interview: 'iv', oje: 'oje' }[form.form]
         const { error } = await supabase.from('form_fields').insert({
+          form: form.form,
+          key: prefix ? `${prefix}_${crypto.randomUUID().slice(0, 8)}` : null,
           label: form.label.trim(),
           field_type: form.field_type,
           required: form.required,
@@ -110,64 +80,44 @@ export default function FormBuilder() {
   }
 
   async function remove(id) {
-    if (!confirm('Delete this field? Existing referrals keep their saved answers.')) return
+    if (!confirm('Delete this field? Applications already filled keep their saved answers.')) return
     await supabase.from('form_fields').delete().eq('id', id)
     await reload()
   }
 
   async function toggleActive(f) {
-    await supabase.from('form_fields').update({ active: !f.active }).eq('id', f.id)
+    await supabase.from('form_fields').update({ active: !f.active }).eq('id', f.rowId)
     await reload()
   }
 
-  async function moveField(idx, dir) {
-    const target = idx + dir
-    if (target < 0 || target >= fields.length) return
-    const a = fields[idx], b = fields[target]
-    await supabase.from('form_fields').update({ sort_order: b.sort_order }).eq('id', a.id)
-    await supabase.from('form_fields').update({ sort_order: a.sort_order }).eq('id', b.id)
+  async function moveField(list, idx, dir) {
+    const a = list[idx], b = list[idx + dir]
+    if (!b) return
+    await supabase.from('form_fields').update({ sort_order: b.sort_order }).eq('id', a.rowId)
+    await supabase.from('form_fields').update({ sort_order: a.sort_order }).eq('id', b.rowId)
     await reload()
   }
 
   return (
     <section className="ledger p-6">
-      <h2 className="font-display text-lg font-700">Referral form fields</h2>
+      <h2 className="font-display text-lg font-700">Form fields</h2>
       <p className="text-sm text-gray-500 mb-5">
-        Two default forms are always included. You can add extra custom fields below that appear in the BL refer form.
+        Changes apply to new submissions. Applications already filled keep their saved answers.
+        The score is worked out automatically from the rating fields.
       </p>
-
-      {/* ── Fixed forms (locked) ── */}
-      <div className="mb-6">
-        <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-2">
-          Default forms (always active)
-        </div>
-        <FixedFormBanner
-          title="OJE Form"
-          filledBy="Filled by Branch Leader"
-          fields={OJE_FIELDS}
-        />
-        <FixedFormBanner
-          title="Interview Feedback Form"
-          filledBy="Filled by HR after claiming"
-          fields={INTERVIEW_FIELDS}
-        />
-      </div>
-
-      {/* ── Custom fields ── */}
-      <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-2">
-        Additional custom fields
-      </div>
 
       {loading
         ? <div className="flex items-center gap-2 text-sm text-gray-500 mb-4"><Spinner /> Loading…</div>
-        : (
-          <ol className="space-y-2 mb-6">
-            {fields.length === 0 && (
-              <li className="text-sm text-gray-500">No custom fields yet. Add one below.</li>
-            )}
-            {fields.map((f, idx) => (
+        : Object.entries(FORMS).map(([formKey, title]) => {
+          const list = fields.filter((f) => f.form === formKey)
+          return (
+            <div key={formKey} className="mb-6">
+              <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-2">{title}</div>
+              <ol className="space-y-2">
+                {list.length === 0 && <li className="text-sm text-gray-500">No fields yet.</li>}
+                {list.map((f, idx) => (
               <li
-                key={f.id}
+                key={f.rowId}
                 className={`flex items-center gap-3 px-3 py-2.5 border
                   ${f.active
                     ? 'bg-white border-line'
@@ -184,10 +134,10 @@ export default function FormBuilder() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <button title="Move up" onClick={() => moveField(idx, -1)} className="p-1.5 hover:bg-soft">
+                  <button title="Move up" onClick={() => moveField(list, idx, -1)} className="p-1.5 hover:bg-soft">
                     <ArrowUp size={14} />
                   </button>
-                  <button title="Move down" onClick={() => moveField(idx, 1)} className="p-1.5 hover:bg-soft">
+                  <button title="Move down" onClick={() => moveField(list, idx, 1)} className="p-1.5 hover:bg-soft">
                     <ArrowDown size={14} />
                   </button>
                   <button
@@ -200,19 +150,21 @@ export default function FormBuilder() {
                   <button title="Edit" onClick={() => startEdit(f)} className="p-1.5 hover:bg-soft">
                     <Pencil size={14} />
                   </button>
-                  <button title="Delete" onClick={() => remove(f.id)} className="p-1.5 hover:bg-clay/10 text-clay">
+                  <button title="Delete" onClick={() => remove(f.rowId)} className="p-1.5 hover:bg-clay/10 text-clay">
                     <Trash2 size={14} />
                   </button>
                 </div>
               </li>
-            ))}
-          </ol>
-        )}
+                ))}
+              </ol>
+            </div>
+          )
+        })}
 
       {/* ── Add / Edit form ── */}
       <form onSubmit={save} className="border-t border-line pt-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-display font-700">{editingId ? 'Edit field' : 'Add custom field'}</h3>
+          <h3 className="font-display font-700">{editingId ? 'Edit field' : 'Add a field'}</h3>
           {editingId && (
             <button type="button" onClick={cancel} className="text-sm text-gray-500 flex items-center gap-1">
               <X size={14} /> Cancel edit
@@ -221,6 +173,11 @@ export default function FormBuilder() {
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
+          <Field label="Form" required>
+            <select className={inputCls} value={form.form} onChange={upd('form')} disabled={!!editingId}>
+              {Object.entries(FORMS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </Field>
           <Field label="Question label" required>
             <input
               className={inputCls}

@@ -3,12 +3,9 @@ import { useEffect, useState, Component } from 'react'
 import { supabase } from '../lib/supabase'
 import { getCvObjectUrl } from '../lib/cv'
 import { useAuth } from '../context/AuthContext'
-import {
-  STAGES, PIPELINE,
-  OJE_FIELDS, INTERVIEW_FIELDS,
-  OJE_RATING_IDS, OJE_SCORE_FORMULA,
-  IV_RATING_IDS, IV_SCORE_FORMULA,
-} from '../lib/constants'
+import { STAGES, PIPELINE, SCORE_ID, scoreOf } from '../lib/constants'
+import { DynamicField, isEmpty } from './DynamicField'
+import { useFormFields } from '../hooks/useFormFields'
 import { StageBadge, Button, Spinner } from './ui'
 import { X, FileText, Clock, ChevronDown, ChevronUp, Pencil } from 'lucide-react'
 
@@ -43,33 +40,7 @@ function RatingDisplay({ value }) {
   )
 }
 
-function RatingInput({ value, onChange }) {
-  return (
-    <div className="flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" onClick={() => onChange(n)}
-          className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
-            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-line hover:border-accent hover:text-accent'}`}>
-          {n}
-        </button>
-      ))}
-      {value > 0 && <button type="button" onClick={() => onChange(0)} className="ml-2 text-xs text-gray-400 hover:text-clay underline">clear</button>}
-    </div>
-  )
-}
-
-function AutoScoreDisplay({ value }) {
-  const filled = value != null && value !== ''
-  return (
-    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-soft border-line'}`}>
-      <span className={`font-display text-xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>{filled ? value : '—'}</span>
-      <span className="text-xs text-gray-500">auto-calculated</span>
-    </div>
-  )
-}
-
 function HRInterviewForm({ referralId, existingFeedback, onSaved }) {
-  const inputCls = 'w-full px-3 py-2 text-sm border border-line bg-white focus:outline-none focus:border-accent'
   const [open, setOpen]       = useState(!!existingFeedback)
   const [answers, setAnswers] = useState(() => {
     if (!existingFeedback || typeof existingFeedback !== 'object') return {}
@@ -83,27 +54,20 @@ function HRInterviewForm({ referralId, existingFeedback, onSaved }) {
   const [err, setErr]     = useState('')
   const [saved, setSaved] = useState(false)
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
-
-  useEffect(() => {
-    const vals = IV_RATING_IDS.map((id) => Number(answers[id]) || 0)
-    const allFilled = vals.every((v) => v > 0)
-    if (allFilled) setAnswers((a) => ({ ...a, iv_total_marks: IV_SCORE_FORMULA(vals.reduce((a, b) => a + b, 0)) }))
-    else setAnswers((a) => ({ ...a, iv_total_marks: '' }))
-  }, [answers.iv_grooming, answers.iv_interpersonal, answers.iv_integrity, answers.iv_growth_mindset, answers.iv_customer])
+  const { interview, loading: fieldsLoading } = useFormFields({ activeOnly: true })
+  const computed = scoreOf(interview, answers)
+  const values = { ...answers, [SCORE_ID.interview]: computed }
 
   async function save(e) {
     e.preventDefault(); setErr('')
-    for (const f of INTERVIEW_FIELDS) {
-      if (!f.required || f.type === 'auto_score') continue
-      const v = answers[f.id]
-      if (v == null || v === '' || v === 0) { setErr(`Please fill: ${f.label}`); return }
-    }
+    const missing = interview.find((f) => f.required && f.type !== 'auto_score' && isEmpty(values[f.id]))
+    if (missing) { setErr(`Please fill: ${missing.label}`); return }
     setBusy(true)
     try {
       const snapshot = {}
-      for (const f of INTERVIEW_FIELDS) {
-        const v = answers[f.id]
-        if (v !== undefined && v !== '' && v !== 0) snapshot[f.id] = { label: f.label, type: f.type, value: v }
+      for (const f of interview) {
+        const v = values[f.id]
+        if (!isEmpty(v)) snapshot[f.id] = { label: f.label, type: f.type, value: v }
       }
       const { data: current } = await supabase.from('referrals').select('answers').eq('id', referralId).single()
       const merged = { ...(current?.answers || {}), hr_interview: snapshot }
@@ -126,32 +90,9 @@ function HRInterviewForm({ referralId, existingFeedback, onSaved }) {
       {open && (
         <form onSubmit={save} className="ledger-tight p-4 space-y-4">
           {saved && <div className="text-sm text-moss bg-moss/10 border border-moss/30 px-3 py-2">Interview feedback saved.</div>}
-          {INTERVIEW_FIELDS.map((f) => {
-            if (f.type === 'auto_score') return (
-              <div key={f.id}>
-                <div className="font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{f.label}</div>
-                <AutoScoreDisplay value={answers[f.id]} />
-              </div>
-            )
-            return (
-              <div key={f.id}>
-                <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">
-                  {f.label}{f.required && <span className="text-clay"> *</span>}
-                </label>
-                {f.type === 'rating' && <RatingInput value={answers[f.id] ?? 0} onChange={setAns(f.id)} />}
-                {f.type === 'dropdown' && (
-                  <select className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)}>
-                    <option value="">Select…</option>
-                    {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                )}
-                {f.type === 'long_text' && <textarea className={inputCls} rows={3} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
-                {f.type === 'short_text' && <input type="text" className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
-              </div>
-            )
-          })}
+          {interview.map((f) => <DynamicField key={f.id} field={f} value={values[f.id]} onChange={setAns(f.id)} />)}
           {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
-          <Button type="submit" disabled={busy}>{busy ? <Spinner /> : 'Save interview feedback'}</Button>
+          <Button type="submit" disabled={busy || fieldsLoading}>{busy ? <Spinner /> : 'Save interview feedback'}</Button>
         </form>
       )}
     </section>
@@ -211,43 +152,32 @@ function BLAnswersView({ answers, ojeOnly = false }) {
 
 function EditForm({ referral, onSaved, onCancel }) {
   const inputCls = 'w-full px-3 py-2 text-sm border border-line bg-white focus:outline-none focus:border-accent'
-  const allFields = [...INTERVIEW_FIELDS, ...OJE_FIELDS]
+  const { interview, oje } = useFormFields({ activeOnly: true })
   const rawAnswers = referral.answers && typeof referral.answers === 'object' ? referral.answers : {}
   const [candidateName, setCandidateName] = useState(referral.candidate_name || '')
   const [answers, setAnswers] = useState(() => {
     const flat = {}
-    for (const f of allFields) {
-      const stored = rawAnswers[f.id]
-      if (stored && typeof stored === 'object' && 'value' in stored) flat[f.id] = stored.value
-      else if (stored !== undefined) flat[f.id] = stored
+    for (const [k, v] of Object.entries(rawAnswers)) {
+      if (k !== 'hr_interview') flat[k] = v && typeof v === 'object' && 'value' in v ? v.value : v
     }
     return flat
   })
   const [busy, setBusy] = useState(false)
   const [err, setErr]   = useState('')
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
-
-  useEffect(() => {
-    const vals = IV_RATING_IDS.map((id) => Number(answers[id]) || 0)
-    const allFilled = vals.every((v) => v > 0)
-    if (allFilled) setAnswers((a) => ({ ...a, iv_total_marks: IV_SCORE_FORMULA(vals.reduce((a, b) => a + b, 0)) }))
-    else setAnswers((a) => ({ ...a, iv_total_marks: '' }))
-  }, [answers.iv_grooming, answers.iv_interpersonal, answers.iv_integrity, answers.iv_growth_mindset, answers.iv_customer])
-
-  useEffect(() => {
-    const vals = OJE_RATING_IDS.map((id) => Number(answers[id]) || 0)
-    const allFilled = vals.every((v) => v > 0)
-    if (allFilled) setAnswers((a) => ({ ...a, oje_overall: OJE_SCORE_FORMULA(vals.reduce((a, b) => a + b, 0)) }))
-    else setAnswers((a) => ({ ...a, oje_overall: '' }))
-  }, [answers.oje_grasp, answers.oje_energy, answers.oje_hygiene, answers.oje_listening, answers.oje_patience, answers.oje_teamwork, answers.oje_willingness])
+  // keep the stored score if a rating is missing (e.g. one added to the form after this was filled)
+  const values = { ...answers }
+  for (const [form, list] of [['interview', interview], ['oje', oje]]) {
+    values[SCORE_ID[form]] = scoreOf(list, answers) || answers[SCORE_ID[form]] || ''
+  }
 
   async function save(e) {
     e.preventDefault(); setErr(''); setBusy(true)
     try {
       const updatedAnswers = { ...rawAnswers }
-      for (const f of allFields) {
-        const v = answers[f.id]
-        if (v !== undefined && v !== '' && v !== 0) updatedAnswers[f.id] = { label: f.label, type: f.type, value: v }
+      for (const f of [...interview, ...oje]) {
+        const v = values[f.id]
+        if (!isEmpty(v)) updatedAnswers[f.id] = { label: f.label, type: f.type, value: v }
         else delete updatedAnswers[f.id]
       }
       const { error } = await supabase.from('referrals').update({ candidate_name: candidateName.trim(), answers: updatedAnswers }).eq('id', referral.id)
@@ -279,11 +209,11 @@ function EditForm({ referral, onSaved, onCancel }) {
       </div>
       <div className="border-t border-line pt-4">
         <div className="font-mono text-[10px] uppercase tracking-widest text-gray-400 mb-3">Interview Form</div>
-        <div className="space-y-4">{INTERVIEW_FIELDS.map((f) => <EditField key={f.id} field={f} value={answers[f.id]} onChange={setAns(f.id)} inputCls={inputCls} />)}</div>
+        <div className="space-y-4">{interview.map((f) => <DynamicField key={f.id} field={{ ...f, required: false }} value={values[f.id]} onChange={setAns(f.id)} />)}</div>
       </div>
       <div className="border-t border-line pt-4">
         <div className="font-mono text-[10px] uppercase tracking-widest text-gray-400 mb-3">OJE Form</div>
-        <div className="space-y-4">{OJE_FIELDS.map((f) => <EditField key={f.id} field={f} value={answers[f.id]} onChange={setAns(f.id)} inputCls={inputCls} />)}</div>
+        <div className="space-y-4">{oje.map((f) => <DynamicField key={f.id} field={{ ...f, required: false }} value={values[f.id]} onChange={setAns(f.id)} />)}</div>
       </div>
       {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
       <div className="flex flex-wrap gap-3 pt-2">
@@ -292,60 +222,6 @@ function EditForm({ referral, onSaved, onCancel }) {
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
       </div>
     </form>
-  )
-}
-
-function EditField({ field, value, onChange, inputCls }) {
-  if (field.type === 'auto_score') return (
-    <div>
-      <div className="font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</div>
-      <div className="px-3 py-2 bg-soft border border-line text-sm text-moss font-700">{value || '—'} <span className="text-xs text-gray-400 font-400">auto-calculated</span></div>
-    </div>
-  )
-  if (field.type === 'rating') return (
-    <div>
-      <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</label>
-      <div className="flex items-center gap-1">
-        {[1,2,3,4,5].map((n) => (
-          <button key={n} type="button" onClick={() => onChange(n)}
-            className={`w-8 h-8 rounded border text-xs font-mono font-600 transition ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-line hover:border-accent'}`}>{n}</button>
-        ))}
-        {value > 0 && <button type="button" onClick={() => onChange(0)} className="ml-1 text-xs text-gray-400 hover:text-clay underline">clear</button>}
-      </div>
-    </div>
-  )
-  if (field.type === 'dropdown') return (
-    <div>
-      <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</label>
-      <select className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Select…</option>
-        {field.options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-    </div>
-  )
-  if (field.type === 'date') return (
-    <div>
-      <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</label>
-      <input type="date" className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </div>
-  )
-  if (field.type === 'long_text') return (
-    <div>
-      <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</label>
-      <textarea className={inputCls} rows={2} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </div>
-  )
-  if (field.type === 'number') return (
-    <div>
-      <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</label>
-      <input type="number" className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </div>
-  )
-  return (
-    <div>
-      <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</label>
-      <input type="text" className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </div>
   )
 }
 

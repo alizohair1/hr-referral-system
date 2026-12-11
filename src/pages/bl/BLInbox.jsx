@@ -1,34 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { OJE_FIELDS, OJE_RATING_IDS, OJE_SCORE_FORMULA, STAGES } from '../../lib/constants'
-import { StageBadge, Button, Field, inputCls, Spinner, Empty, PageHeader } from '../../components/ui'
+import { SCORE_ID, scoreOf, STAGES } from '../../lib/constants'
+import { DynamicField, isEmpty } from '../../components/DynamicField'
+import { useFormFields } from '../../hooks/useFormFields'
+import { StageBadge, Button, Spinner, Empty, PageHeader } from '../../components/ui'
 import { X, Clock, ChevronDown, ChevronUp, UserX } from 'lucide-react'
-
-function RatingInput({ value, onChange }) {
-  return (
-    <div className="flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" onClick={() => onChange(n)}
-          className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
-            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-line hover:border-accent hover:text-accent'}`}>
-          {n}
-        </button>
-      ))}
-      {value > 0 && <button type="button" onClick={() => onChange(0)} className="ml-2 text-xs text-gray-400 hover:text-clay underline">clear</button>}
-    </div>
-  )
-}
-
-function AutoScoreDisplay({ value }) {
-  const filled = value != null && value !== ''
-  return (
-    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-soft border-line'}`}>
-      <span className={`font-display text-xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>{filled ? value : '—'}</span>
-      <span className="text-xs text-gray-500">auto-calculated</span>
-    </div>
-  )
-}
 
 function OJEForm({ referral, onSubmitted }) {
   const [answers, setAnswers] = useState({})
@@ -36,27 +13,19 @@ function OJEForm({ referral, onSubmitted }) {
   const [err, setErr]         = useState('')
   const [open, setOpen]       = useState(true)
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
-
-  useEffect(() => {
-    const vals = OJE_RATING_IDS.map((id) => Number(answers[id]) || 0)
-    const allFilled = vals.every((v) => v > 0)
-    if (allFilled) setAnswers((a) => ({ ...a, oje_overall: OJE_SCORE_FORMULA(vals.reduce((x, y) => x + y, 0)) }))
-    else setAnswers((a) => ({ ...a, oje_overall: '' }))
-  }, [answers.oje_grasp, answers.oje_energy, answers.oje_hygiene, answers.oje_listening, answers.oje_patience, answers.oje_teamwork, answers.oje_willingness])
+  const { oje, loading: fieldsLoading } = useFormFields({ activeOnly: true })
+  const values = { ...answers, [SCORE_ID.oje]: scoreOf(oje, answers) }
 
   async function submit(e) {
     e.preventDefault(); setErr('')
-    for (const f of OJE_FIELDS) {
-      if (!f.required || f.type === 'auto_score') continue
-      const v = answers[f.id]
-      if (v == null || v === '' || v === 0) return setErr(`Please fill: ${f.label}`)
-    }
+    const missing = oje.find((f) => f.required && f.type !== 'auto_score' && isEmpty(values[f.id]))
+    if (missing) return setErr(`Please fill: ${missing.label}`)
     setBusy(true)
     try {
       const ojeSnapshot = {}
-      for (const f of OJE_FIELDS) {
-        const v = answers[f.id]
-        if (v !== undefined && v !== '' && v !== 0) ojeSnapshot[f.id] = { label: f.label, type: f.type, value: v }
+      for (const f of oje) {
+        const v = values[f.id]
+        if (!isEmpty(v)) ojeSnapshot[f.id] = { label: f.label, type: f.type, value: v }
       }
       const { data: current } = await supabase.from('referrals').select('answers').eq('id', referral.id).single()
       const merged = { ...(current?.answers || {}), ...ojeSnapshot }
@@ -77,34 +46,9 @@ function OJEForm({ referral, onSubmitted }) {
       </button>
       {open && (
         <form onSubmit={submit} className="ledger-tight p-4 space-y-4">
-          {OJE_FIELDS.map((f) => {
-            if (f.type === 'auto_score') return (
-              <div key={f.id}>
-                <div className="font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{f.label}</div>
-                <AutoScoreDisplay value={answers[f.id]} />
-              </div>
-            )
-            return (
-              <div key={f.id}>
-                <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">
-                  {f.label}{f.required && <span className="text-clay"> *</span>}
-                </label>
-                {f.type === 'rating' && <RatingInput value={answers[f.id] ?? 0} onChange={setAns(f.id)} />}
-                {f.type === 'dropdown' && (
-                  <select className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)}>
-                    <option value="">Select…</option>
-                    {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                )}
-                {f.type === 'date' && <input type="date" className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
-                {f.type === 'number' && <input type="number" className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
-                {f.type === 'long_text' && <textarea className={inputCls} rows={3} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
-                {f.type === 'short_text' && <input type="text" className={inputCls} value={answers[f.id] ?? ''} onChange={(e) => setAns(f.id)(e.target.value)} />}
-              </div>
-            )
-          })}
+          {oje.map((f) => <DynamicField key={f.id} field={f} value={values[f.id]} onChange={setAns(f.id)} />)}
           {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
-          <Button type="submit" disabled={busy}>{busy ? <Spinner /> : 'Submit OJE & send back to HR'}</Button>
+          <Button type="submit" disabled={busy || fieldsLoading}>{busy ? <Spinner /> : 'Submit OJE & send back to HR'}</Button>
         </form>
       )}
     </section>

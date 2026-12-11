@@ -16,6 +16,7 @@ import HRAllApplications from './pages/hr/HRAllApplications'
 import HRCreateApplication from './pages/hr/HRCreateApplication'
 
 import OLApplications from './pages/ol/OLApplications'
+import FormBuilder from './components/FormBuilder'
 import AdminPanel from './pages/admin/AdminPanel'
 
 function Guard({ allow, children }) {
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/hr/board"            element={<HRBoard />} />
         <Route path="/hr/applications"     element={<HRAllApplications />} />
         <Route path="/hr/create"           element={<HRCreateApplication />} />
+        <Route path="/hr/forms"            element={<FormBuilder />} />
       </Route>
 
       <Route element={<Guard allow={['ol']}><Layout /></Guard>}>

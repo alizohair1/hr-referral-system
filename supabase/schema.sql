@@ -97,6 +97,10 @@ create table if not exists public.form_fields (
 );
 create index if not exists form_fields_sort_idx on public.form_fields(sort_order);
 
+-- which form a question belongs to; "key" is the stable id answers are stored under
+alter table public.form_fields add column if not exists form text not null default 'extra';  -- interview|oje|extra
+alter table public.form_fields add column if not exists key  text unique;
+
 -- flexible answers to the custom fields, keyed by field id
 alter table public.referrals add column if not exists answers jsonb not null default '{}'::jsonb;
 
@@ -269,9 +273,10 @@ create policy "anyone authed reads fields" on public.form_fields for select to a
   using ( true );
 
 drop policy if exists "admin writes fields" on public.form_fields;
-create policy "admin writes fields" on public.form_fields for all
-  using ( public.my_role() = 'admin' )
-  with check ( public.my_role() = 'admin' );
+drop policy if exists "hr and admin write fields" on public.form_fields;
+create policy "hr and admin write fields" on public.form_fields for all
+  using ( public.my_role() in ('hr','admin') )
+  with check ( public.my_role() in ('hr','admin') );
 
 drop policy if exists "read own or admin reads all" on public.profiles;
 create policy "read own or admin reads all" on public.profiles for select
@@ -358,6 +363,38 @@ create policy "read cvs by role" on storage.objects for select to authenticated
     or (storage.foldername(name))[1] = auth.uid()::text
     or exists (select 1 from public.referrals r where r.cv_path = objects.name)
   ));
+
+-- ---------- the OJE and Interview questions (editable by HR/admin) ----------
+-- Seeded once, so fields you delete don't come back when this file is re-run.
+insert into public.form_fields (form, key, label, field_type, options, required, sort_order)
+select * from (values
+  ('interview', 'iv_contact', 'Contact #', 'short_text', '[]'::jsonb, true, 1),
+  ('interview', 'iv_grooming', 'Grooming', 'rating', '[]'::jsonb, true, 2),
+  ('interview', 'iv_interpersonal', 'Interpersonal Savvy', 'rating', '[]'::jsonb, true, 3),
+  ('interview', 'iv_integrity', 'Integrity and Trust', 'rating', '[]'::jsonb, true, 4),
+  ('interview', 'iv_growth_mindset', 'Growth Mindset (HDNA)', 'rating', '[]'::jsonb, true, 5),
+  ('interview', 'iv_customer', 'Customer Centricity (HDNA)', 'rating', '[]'::jsonb, true, 6),
+  ('interview', 'iv_section', 'Section', 'short_text', '[]'::jsonb, true, 7),
+  ('interview', 'iv_employment_type', 'Full Time / Part Time', 'dropdown', '["Full Time","Part Time"]'::jsonb, true, 8),
+  ('interview', 'iv_recommended_branch', 'Recommended Branch', 'dropdown', '["Phase 6","CC","Bahria Town","Cloud Kitchen","Valencia","Johar Town","Emporium"]'::jsonb, true, 9),
+  ('interview', 'iv_position', 'Position', 'dropdown', '["Crew","Delivery Boy","Helper","Shift Manager"]'::jsonb, true, 10),
+  ('interview', 'iv_education', 'Education', 'dropdown', '["Under Matric","Matric","Inter","Bachelor","Masters"]'::jsonb, true, 11),
+  ('interview', 'iv_comments', 'Comments', 'long_text', '[]'::jsonb, true, 12),
+  ('interview', 'iv_additional', 'Additional Remarks', 'long_text', '[]'::jsonb, true, 13),
+  ('oje', 'oje_date', 'Date of OJE', 'date', '[]'::jsonb, true, 1),
+  ('oje', 'oje_designation', 'Designation', 'dropdown', '["Crew (9 Hours)","Crew (6 Hours)","Delivery Rider (9 Hours)","Delivery Rider (6 Hours)"]'::jsonb, true, 2),
+  ('oje', 'oje_branch', 'Branch', 'dropdown', '["Phase 6","CC","Bahria Town","Cloud Kitchen","Valencia","Johar Town","Emporium"]'::jsonb, true, 3),
+  ('oje', 'oje_grasp', 'The crew member was able to grasp things quickly and learn', 'rating', '[]'::jsonb, true, 4),
+  ('oje', 'oje_energy', 'The crew member was able to show energy and enthusiasm for the job', 'rating', '[]'::jsonb, true, 5),
+  ('oje', 'oje_hygiene', 'The individual had good personal hygiene', 'rating', '[]'::jsonb, true, 6),
+  ('oje', 'oje_listening', 'The individual had good listening skills', 'rating', '[]'::jsonb, true, 7),
+  ('oje', 'oje_patience', 'The individual had patience to learn', 'rating', '[]'::jsonb, true, 8),
+  ('oje', 'oje_teamwork', 'The individual interacted well with other team members and management', 'rating', '[]'::jsonb, true, 9),
+  ('oje', 'oje_willingness', 'The individual showed good willingness to improve themselves and their performance', 'rating', '[]'::jsonb, true, 10),
+  ('oje', 'oje_comments', 'Comments', 'long_text', '[]'::jsonb, true, 11),
+  ('oje', 'oje_email', 'Email Address', 'short_text', '[]'::jsonb, true, 12)
+) as v(form, key, label, field_type, options, required, sort_order)
+where not exists (select 1 from public.form_fields where key is not null);
 
 -- if upgrading an older DB, relax NOT NULL on now-custom columns
 alter table public.referrals alter column candidate_email drop not null;

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useReferrals } from '../../hooks/useReferrals'
+import { useFormFields } from '../../hooks/useFormFields'
 import { STAGES } from '../../lib/constants'
 import { Spinner, StageBadge } from '../../components/ui'
 import ReferralDrawer from '../../components/ReferralDrawer'
@@ -20,32 +21,18 @@ function val(answers, fieldId) {
   return a
 }
 
-// CSV download — Interview Form fields only
-const IV_COLUMNS = [
-  { header: 'Name',                      fn: (r) => r.candidate_name },
-  { header: 'Contact #',                 fn: (r) => val(r.answers, 'iv_contact') },
-  { header: 'Grooming',                  fn: (r) => val(r.answers, 'iv_grooming') },
-  { header: 'Interpersonal Savvy',       fn: (r) => val(r.answers, 'iv_interpersonal') },
-  { header: 'Integrity and Trust',       fn: (r) => val(r.answers, 'iv_integrity') },
-  { header: 'Growth Mindset (HDNA)',     fn: (r) => val(r.answers, 'iv_growth_mindset') },
-  { header: 'Customer Centricity (HDNA)',fn: (r) => val(r.answers, 'iv_customer') },
-  { header: 'Section',                   fn: (r) => val(r.answers, 'iv_section') },
-  { header: 'Full Time / Part Time',     fn: (r) => val(r.answers, 'iv_employment_type') },
-  { header: 'Recommended Branch',        fn: (r) => val(r.answers, 'iv_recommended_branch') },
-  { header: 'Position',                  fn: (r) => val(r.answers, 'iv_position') },
-  { header: 'Total Score (%)',           fn: (r) => val(r.answers, 'iv_total_marks') },
-  { header: 'Education',                 fn: (r) => val(r.answers, 'iv_education') },
-  { header: 'Comments',                  fn: (r) => val(r.answers, 'iv_comments') },
-  { header: 'Additional Remarks',        fn: (r) => val(r.answers, 'iv_additional') },
-]
-
+// CSV download — name plus whatever is on the Interview Form right now
 function escapeCSV(v) {
   const s = String(v ?? '')
   if (s.includes(',') || s.includes('"') || s.includes('\n')) return `"${s.replace(/"/g, '""')}"`
   return s
 }
 
-function downloadCSV(rows) {
+function downloadCSV(rows, fields) {
+  const IV_COLUMNS = [
+    { header: 'Name', fn: (r) => r.candidate_name },
+    ...fields.map((f) => ({ header: f.label, fn: (r) => val(r.answers, f.id) })),
+  ]
   const header = IV_COLUMNS.map(c => escapeCSV(c.header)).join(',')
   const body   = rows.map(r => IV_COLUMNS.map(c => escapeCSV(c.fn(r))).join(',')).join('\n')
   const csv    = `${header}\n${body}`
@@ -62,6 +49,7 @@ const ALL = 'all'
 
 export default function HRAllApplications() {
   const { rows, loading }           = useReferrals()
+  const { interview }               = useFormFields()
   const [sel, setSel]               = useState(null)
   const [selected, setSelected]     = useState(new Set()) // selected row ids
   const [search, setSearch]         = useState('')
@@ -128,7 +116,7 @@ export default function HRAllApplications() {
   function handleDownload() {
     const toDownload = filtered.filter(r => selected.has(r.id))
     if (toDownload.length === 0) return
-    downloadCSV(toDownload)
+    downloadCSV(toDownload, interview)
   }
 
   const hasFilters = stage !== ALL || branch !== ALL || dateFrom || dateTo || search.trim()

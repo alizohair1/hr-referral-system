@@ -4,86 +4,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import {
-  OJE_FIELDS, INTERVIEW_FIELDS,
-  OJE_RATING_IDS, OJE_SCORE_FORMULA,
-  IV_RATING_IDS,  IV_SCORE_FORMULA,
-} from '../../lib/constants'
+import { SCORE_ID, scoreOf } from '../../lib/constants'
 import { Button, Field, inputCls, Spinner } from '../../components/ui'
-import { DynamicField } from '../../components/DynamicField'
+import { DynamicField, isEmpty } from '../../components/DynamicField'
 import { useFormFields } from '../../hooks/useFormFields'
 import {
   uploadCv, validateCv, ACCEPTED_CV, MAX_CV_MB,
 } from '../../lib/cv'
 import { UploadCloud, X } from 'lucide-react'
-import { useEffect } from 'react'
-
-// ─── Rating widget ────────────────────────────────────────────────────────────
-function RatingInput({ value, onChange }) {
-  return (
-    <div className="flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" onClick={() => onChange(n)}
-          className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
-            ${value >= n ? 'bg-accent text-white border-accent'
-              : 'bg-white text-gray-400 border-line hover:border-accent hover:text-accent'}`}>
-          {n}
-        </button>
-      ))}
-      {value > 0 && <button type="button" onClick={() => onChange(0)}
-        className="ml-2 text-xs text-gray-400 hover:text-clay underline">clear</button>}
-    </div>
-  )
-}
-
-function AutoScoreDisplay({ value }) {
-  const filled = value != null && value !== ''
-  return (
-    <div className={`flex items-center gap-3 px-4 py-3 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-soft border-line'}`}>
-      <span className={`font-display text-2xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>
-        {filled ? value : '—'}
-      </span>
-      <span className="text-sm text-gray-500">auto-calculated from ratings above</span>
-    </div>
-  )
-}
-
-function FormField({ field, value, onChange }) {
-  if (field.type === 'auto_score') return null
-  if (field.type === 'rating') return (
-    <Field label={field.label} required={field.required}>
-      <RatingInput value={value ?? 0} onChange={onChange} />
-    </Field>
-  )
-  if (field.type === 'dropdown') return (
-    <Field label={field.label} required={field.required}>
-      <select className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Select…</option>
-        {field.options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-    </Field>
-  )
-  if (field.type === 'date') return (
-    <Field label={field.label} required={field.required}>
-      <input type="date" className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </Field>
-  )
-  if (field.type === 'number') return (
-    <Field label={field.label} required={field.required}>
-      <input type="number" className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </Field>
-  )
-  if (field.type === 'long_text') return (
-    <Field label={field.label} required={field.required}>
-      <textarea className={inputCls} rows={3} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </Field>
-  )
-  return (
-    <Field label={field.label} required={field.required}>
-      <input type="text" className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </Field>
-  )
-}
 
 // ─── File upload field ────────────────────────────────────────────────────────
 function FileUploadField({ label, accept, file, onFile, onClear, hint }) {
@@ -130,23 +58,10 @@ export default function ReferForm() {
   const [err, setErr]         = useState('')
   const [done, setDone]       = useState(false)
   const [step, setStep]       = useState(0)
-  const { fields: customFields, loading: fieldsLoading } = useFormFields({ activeOnly: true })
+  const { interview, oje, extra: customFields, loading: fieldsLoading } = useFormFields({ activeOnly: true })
+  const values = { ...answers, [SCORE_ID.interview]: scoreOf(interview, answers), [SCORE_ID.oje]: scoreOf(oje, answers) }
 
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
-
-  useEffect(() => {
-    const vals = IV_RATING_IDS.map((id) => Number(answers[id]) || 0)
-    const allFilled = vals.every((v) => v > 0)
-    if (allFilled) setAnswers((a) => ({ ...a, iv_total_marks: IV_SCORE_FORMULA(vals.reduce((a, b) => a + b, 0)) }))
-    else setAnswers((a) => ({ ...a, iv_total_marks: '' }))
-  }, [answers.iv_grooming, answers.iv_interpersonal, answers.iv_integrity, answers.iv_growth_mindset, answers.iv_customer])
-
-  useEffect(() => {
-    const vals = OJE_RATING_IDS.map((id) => Number(answers[id]) || 0)
-    const allFilled = vals.every((v) => v > 0)
-    if (allFilled) setAnswers((a) => ({ ...a, oje_overall: OJE_SCORE_FORMULA(vals.reduce((a, b) => a + b, 0)) }))
-    else setAnswers((a) => ({ ...a, oje_overall: '' }))
-  }, [answers.oje_grasp, answers.oje_energy, answers.oje_hygiene, answers.oje_listening, answers.oje_patience, answers.oje_teamwork, answers.oje_willingness])
 
   function handleCv(file) {
     if (!file) return
@@ -159,8 +74,7 @@ export default function ReferForm() {
   // check this step's required fields before moving on
   function next(form) {
     if (!form.reportValidity()) return
-    const missing = [INTERVIEW_FIELDS, OJE_FIELDS][step].find((f) =>
-      f.required && f.type !== 'auto_score' && [undefined, null, '', 0].includes(answers[f.id]))
+    const missing = [interview, oje][step].find((f) => f.required && isEmpty(values[f.id]))
     if (missing) return setErr(`Please fill: ${missing.label}`)
     go(step + 1)
   }
@@ -170,17 +84,9 @@ export default function ReferForm() {
     if (step < 2) return next(e.target)
     setErr(''); setBusy(true)
     try {
-      const allFields = [...INTERVIEW_FIELDS, ...OJE_FIELDS]
-      for (const f of allFields) {
-        if (!f.required || f.type === 'auto_score') continue
-        const v = answers[f.id]
-        const empty = v == null || v === '' || v === 0
-        if (empty) throw new Error(`Please fill: ${f.label}`)
-      }
-      // native `required` doesn't cover checkbox groups
-      for (const f of customFields) {
-        if (f.required && !answers[f.id]?.length) throw new Error(`Please fill: ${f.label}`)
-      }
+      const allFields = [...interview, ...oje, ...customFields]
+      const missing = allFields.find((f) => f.required && isEmpty(values[f.id]))
+      if (missing) throw new Error(`Please fill: ${missing.label}`)
       if (!name.trim()) throw new Error('Candidate name is required.')
 
       let cv_path = null, cv_name = null, cv_mime = null
@@ -191,13 +97,8 @@ export default function ReferForm() {
 
       const answerSnapshot = {}
       for (const f of allFields) {
-        const v = answers[f.id]
-        if (v !== undefined && v !== '' && v !== 0)
-          answerSnapshot[f.id] = { label: f.label, type: f.type, value: v }
-      }
-      for (const f of customFields) {
-        const v = answers[f.id]
-        if (v?.length) answerSnapshot[f.id] = { label: f.label, type: f.field_type, value: v }
+        const v = values[f.id]
+        if (!isEmpty(v)) answerSnapshot[f.id] = { label: f.label, type: f.type, value: v }
       }
 
       const { error } = await supabase.from('referrals').insert({
@@ -233,15 +134,7 @@ export default function ReferForm() {
 
         <SectionHeader title="Interview Form" />
         <div className="space-y-5">
-          {INTERVIEW_FIELDS.map((f) => {
-            if (f.type === 'auto_score') return (
-              <div key={f.id}>
-                <div className="font-mono text-xs uppercase tracking-wide text-gray-500 mb-1.5">{f.label}</div>
-                <AutoScoreDisplay value={answers[f.id]} />
-              </div>
-            )
-            return <FormField key={f.id} field={f} value={answers[f.id]} onChange={setAns(f.id)} />
-          })}
+          {interview.map((f) => <DynamicField key={f.id} field={f} value={values[f.id]} onChange={setAns(f.id)} />)}
         </div>
 
         </>}
@@ -249,15 +142,7 @@ export default function ReferForm() {
         {step === 1 && <>
         <SectionHeader title="OJE Form" subtitle="On-the-job evaluation details" />
         <div className="space-y-5">
-          {OJE_FIELDS.map((f) => {
-            if (f.type === 'auto_score') return (
-              <div key={f.id}>
-                <div className="font-mono text-xs uppercase tracking-wide text-gray-500 mb-1.5">{f.label}</div>
-                <AutoScoreDisplay value={answers[f.id]} />
-              </div>
-            )
-            return <FormField key={f.id} field={f} value={answers[f.id]} onChange={setAns(f.id)} />
-          })}
+          {oje.map((f) => <DynamicField key={f.id} field={f} value={values[f.id]} onChange={setAns(f.id)} />)}
         </div>
 
         </>}
@@ -288,7 +173,7 @@ export default function ReferForm() {
 
         <div className="flex gap-3 pt-2">
           {step > 0 && <Button type="button" variant="ghost" onClick={() => go(step - 1)}>Back</Button>}
-          <Button type="submit" disabled={busy || (step === 2 && fieldsLoading)}>
+          <Button type="submit" disabled={busy || fieldsLoading}>
             {busy ? <Spinner /> : step < 2 ? 'Next' : 'Send to HR'}
           </Button>
           <Button type="button" variant="ghost" className="ml-auto" onClick={() => nav('/bl')}>Cancel</Button>
