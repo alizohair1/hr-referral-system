@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { STAGES } from '../../lib/constants'
 import { useReferrals } from '../../hooks/useReferrals'
-import { StageBadge, Spinner, Empty } from '../../components/ui'
+import { StageBadge, Spinner, Empty, PageHeader } from '../../components/ui'
 
 // Steps with their times. Stage names only past the inbox, so HR's notes aren't shown.
 function Steps({ id }) {
@@ -32,39 +32,36 @@ export default function OLApplications() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">Operations</div>
-        <h1 className="font-display text-3xl font-700 mt-1">My candidates</h1>
-      </header>
+      <PageHeader kicker="Operations" title="My candidates" />
 
       {rows.length === 0
         ? <Empty title="No candidates yet" hint="Use “Create application” to send one to a branch." />
         : <div className="ledger overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#f0efe9] text-left font-mono text-xs uppercase tracking-wide text-gray-500">
+              <thead className="bg-soft text-left font-mono text-xs uppercase tracking-wide text-gray-500">
                 <tr>
                   <th className="px-4 py-3">Candidate</th>
-                  <th className="px-4 py-3">Position</th>
-                  <th className="px-4 py-3">Branch</th>
+                  <th className="px-4 py-3 hidden sm:table-cell">Position</th>
+                  <th className="px-4 py-3 hidden sm:table-cell">Branch</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Sent</th>
+                  <th className="px-4 py-3 hidden sm:table-cell">Sent</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map(r => (
                   <Fragment key={r.id}>
-                  <tr className="border-t border-[#eee]">
+                  <tr className="border-t border-line">
                     <td className="px-4 py-3 font-medium">
                       <button className="text-left hover:text-accent underline decoration-dotted" aria-expanded={open === r.id}
                         onClick={() => setOpen(open === r.id ? null : r.id)}>{r.candidate_name}</button>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{r.position || '—'}</td>
-                    <td className="px-4 py-3 text-gray-600">{r.assigned_branch}</td>
+                    <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">{r.position || '—'}</td>
+                    <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">{r.assigned_branch}</td>
                     <td className="px-4 py-3">
                       <StageBadge stage={r.bl_oje_pending ? 'sent_to_bl' : r.stage} />
                       {r.decision_reason === 'No Show' && <span className="ml-2 font-mono text-xs text-clay">No Show</span>}
                     </td>
-                    <td className="px-4 py-3 text-gray-500">{new Date(r.created_at).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 text-gray-500 hidden sm:table-cell">{new Date(r.created_at).toLocaleDateString()}</td>
                   </tr>
                   {open === r.id && <tr><td colSpan={5} className="px-4 pb-3"><Steps id={r.id} /></td></tr>}
                   </Fragment>

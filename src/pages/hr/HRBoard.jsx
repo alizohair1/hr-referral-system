@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useReferrals } from '../../hooks/useReferrals'
 import { useAuth } from '../../context/AuthContext'
 import { STAGES } from '../../lib/constants'
-import { Spinner, Empty } from '../../components/ui'
+import { Spinner, Empty, PageHeader } from '../../components/ui'
 import ReferralDrawer from '../../components/ReferralDrawer'
 import { Inbox, Loader, Search, Hourglass, Check, X } from 'lucide-react'
 
@@ -39,10 +39,7 @@ export default function HRBoard() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">HR pipeline</div>
-        <h1 className="font-display text-3xl font-700 mt-1">Application board</h1>
-      </header>
+      <PageHeader kicker="HR pipeline" title="Application board" />
 
       {/* ── Stage tabs ── */}
       <div className="flex flex-wrap gap-2">
@@ -51,12 +48,12 @@ export default function HRBoard() {
           const active = tab === key
           return (
             <button key={key} onClick={() => setTab(key)}
-              className={`flex items-center gap-2 px-3.5 py-2 text-sm font-medium border transition ${
-                active ? 'bg-ink text-paper border-ink' : 'bg-white border-[#d8d6cf] hover:border-ink'
+              className={`flex items-center gap-2 px-4 py-2 text-sm font-600 rounded-full border transition active:scale-95 ${
+                active ? 'bg-ink text-paper border-ink' : 'bg-white border-line hover:border-ink'
               }`}>
               <Icon size={15} style={{ color: active ? '#fff' : s.color }} />
               {s.label}
-              <span className={`font-mono text-xs px-1.5 py-0.5 ${active ? 'bg-white/20' : 'bg-[#f0efe9]'}`}>
+              <span className={`font-mono text-xs px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20' : 'bg-soft'}`}>
                 {count(key)}
               </span>
             </button>
@@ -73,7 +70,7 @@ export default function HRBoard() {
               : 'Move applications here as they progress.'}
           />
         : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div key={tab} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger">
             {visible.map(r => (
               <button key={r.id} onClick={() => setSel(r)}
                 className="ledger p-4 text-left hover:border-accent transition">
@@ -89,7 +86,7 @@ export default function HRBoard() {
                   {r.position || '—'}
                 </div>
 
-                <div className="mt-3 pt-3 border-t border-[#eee] flex justify-between items-center text-xs text-gray-500">
+                <div className="mt-3 pt-3 border-t border-line flex justify-between items-center text-xs text-gray-500">
                   {/* BL name — always visible */}
                   <span className="font-medium text-gray-700">
                     by {blName(r)}

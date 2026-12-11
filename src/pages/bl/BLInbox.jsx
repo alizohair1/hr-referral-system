@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { OJE_FIELDS, OJE_RATING_IDS, OJE_SCORE_FORMULA, STAGES } from '../../lib/constants'
-import { StageBadge, Button, Field, inputCls, Spinner, Empty } from '../../components/ui'
+import { StageBadge, Button, Field, inputCls, Spinner, Empty, PageHeader } from '../../components/ui'
 import { X, Clock, ChevronDown, ChevronUp, UserX } from 'lucide-react'
 
 function RatingInput({ value, onChange }) {
@@ -11,7 +11,7 @@ function RatingInput({ value, onChange }) {
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" onClick={() => onChange(n)}
           className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
-            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-[#d8d6cf] hover:border-accent hover:text-accent'}`}>
+            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-line hover:border-accent hover:text-accent'}`}>
           {n}
         </button>
       ))}
@@ -23,7 +23,7 @@ function RatingInput({ value, onChange }) {
 function AutoScoreDisplay({ value }) {
   const filled = value != null && value !== ''
   return (
-    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-[#f9f8f5] border-[#e4e2db]'}`}>
+    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-soft border-line'}`}>
       <span className={`font-display text-xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>{filled ? value : '—'}</span>
       <span className="text-xs text-gray-500">auto-calculated</span>
     </div>
@@ -147,11 +147,11 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-paper h-full overflow-auto shadow-2xl">
+    <div className="fixed inset-0 z-50 !m-0 flex justify-end">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm fade" onClick={onClose} />
+      <div className="relative w-full max-w-md bg-paper h-full sm:rounded-l-3xl drawer overflow-auto shadow-2xl">
 
-        <div className="sticky top-0 bg-ink text-paper px-6 py-4 flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-ink text-paper px-6 py-4 flex items-center justify-between">
           <div>
             <div className="font-display text-lg font-700">{referral.candidate_name}</div>
             <div className="text-white/60 text-sm">Sent to your branch · OJE required</div>
@@ -181,7 +181,7 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
               <h3 className="font-mono text-xs uppercase tracking-widest text-gray-500 mb-2">Interview Details</h3>
               <div className="ledger-tight p-4 space-y-1">
                 {hrEntries.map((a, i) => (
-                  <div key={i} className="flex justify-between gap-4 py-2 border-b border-[#eee]">
+                  <div key={i} className="flex justify-between gap-4 py-2 border-b border-line">
                     <span className="font-mono text-xs uppercase tracking-wide text-gray-500 shrink-0">{a.label}</span>
                     <span className="text-sm text-right">{Array.isArray(a.value) ? a.value.join(', ') : String(a.value)}</span>
                   </div>
@@ -199,7 +199,7 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
               <h3 className="font-mono text-xs uppercase tracking-widest text-gray-500 mb-2 flex items-center gap-1.5">
                 <Clock size={13} /> Timeline
               </h3>
-              <ol className="space-y-2">
+              <ol className="space-y-2 stagger">
                 {events.map((e) => (
                   <li key={e.id} className="flex items-start gap-3 text-sm">
                     <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: STAGES[e.to_stage]?.color ?? '#999' }} />
@@ -250,16 +250,12 @@ export default function BLInbox() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">Branch leader</div>
-        <h1 className="font-display text-3xl font-700 mt-1">OJE Inbox</h1>
-        <p className="text-sm text-gray-500 mt-1">Applications sent for OJE evaluation at your branch.</p>
-      </header>
+      <PageHeader kicker="Branch leader" title="OJE Inbox" sub="Applications sent for OJE evaluation at your branch." />
 
       {rows.length === 0
         ? <Empty title="No pending OJE requests" hint="Candidates appear here when they need an on-the-job evaluation." />
         : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger">
             {rows.map((r) => (
               <button key={r.id} onClick={() => setSel(r)}
                 className="ledger p-4 text-left hover:border-accent transition">
@@ -268,7 +264,7 @@ export default function BLInbox() {
                   <span className="font-mono text-[10px] text-gray-400 shrink-0">{new Date(r.created_at).toLocaleDateString()}</span>
                 </div>
                 <div className="text-sm text-gray-600 mt-0.5">{r.position || '—'}</div>
-                <div className="mt-3 pt-3 border-t border-[#eee] flex items-center justify-between text-xs">
+                <div className="mt-3 pt-3 border-t border-line flex items-center justify-between text-xs">
                   <span className="bg-accent/10 text-accent font-mono px-2 py-0.5 rounded">OJE Required</span>
                                   </div>
               </button>

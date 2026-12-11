@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useReferrals } from '../../hooks/useReferrals'
 import { useAuth } from '../../context/AuthContext'
-import { Stat, Spinner, Button, Field, inputCls } from '../../components/ui'
+import { Stat, Spinner, Button, Field, inputCls, PageHeader } from '../../components/ui'
 import FormBuilder from '../../components/FormBuilder'
 import { UserPlus, CheckCircle2, Pencil, Trash2, X, KeyRound } from 'lucide-react'
 import { STAGES, BRANCHES } from '../../lib/constants'
@@ -28,9 +28,9 @@ function BranchPicker({ value, onChange }) {
 
 function ConfirmDialog({ message, onConfirm, onCancel }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={onCancel} />
-      <div className="relative bg-white p-6 max-w-sm w-full mx-4 shadow-xl space-y-4">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm fade" onClick={onCancel} />
+      <div className="relative bg-white rounded-3xl p-6 max-w-sm w-full mx-4 max-h-[90vh] overflow-auto shadow-xl pop space-y-4">
         <p className="text-sm">{message}</p>
         <div className="flex gap-3">
           <Button variant="reject" onClick={onConfirm}>Delete</Button>
@@ -63,9 +63,9 @@ function ResetPasswordModal({ user, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative bg-white p-6 max-w-sm w-full mx-4 shadow-xl space-y-4">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm fade" onClick={onClose} />
+      <div className="relative bg-white rounded-3xl p-6 max-w-sm w-full mx-4 max-h-[90vh] overflow-auto shadow-xl pop space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-display font-700">Reset password</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
@@ -180,12 +180,9 @@ export default function AdminPanel() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">Administration</div>
-        <h1 className="font-display text-3xl font-700 mt-1">Admin panel</h1>
-      </header>
+      <PageHeader kicker="Administration" title="Admin panel" />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 stagger">
         <Stat label="Total referrals" value={counts.total} />
         <Stat label="Branch leaders"  value={counts.bls} />
         <Stat label="HR staff"        value={counts.hr}       accent="#3b5bff" />
@@ -239,8 +236,8 @@ export default function AdminPanel() {
           <h2 className="font-display text-lg font-700">Users & roles</h2>
           <p className="text-sm text-gray-500">Edit, change roles, reset passwords, or delete users.</p>
         </div>
-        <table className="w-full text-sm">
-          <thead className="bg-[#f0efe9] text-left font-mono text-xs uppercase tracking-wide text-gray-500">
+        <div className="overflow-x-auto"><table className="w-full text-sm">
+          <thead className="bg-soft text-left font-mono text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th className="px-6 py-3">Name</th>
               <th className="px-4 py-3 hidden sm:table-cell">Email</th>
@@ -251,14 +248,14 @@ export default function AdminPanel() {
           </thead>
           <tbody>
             {users.map(u => (
-              <tr key={u.id} className="border-t border-[#eee]">
+              <tr key={u.id} className="border-t border-line">
                 <td className="px-6 py-3 font-medium">{u.full_name}</td>
                 <td className="px-4 py-3 hidden sm:table-cell text-gray-600">{u.email}</td>
                 <td className="px-4 py-3 hidden md:table-cell text-gray-600">{(u.role === 'ol' ? u.branches?.join(', ') : u.branch) || '—'}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <select value={u.role} onChange={e => setRole(u.id, e.target.value)}
-                      className="px-2 py-1.5 border border-[#d8d6cf] bg-white text-sm">
+                      className="px-2 py-1.5 border border-line bg-white text-sm">
                       <option value="bl">BL</option>
                       <option value="hr">HR</option>
                       <option value="ol">OL</option>
@@ -269,15 +266,15 @@ export default function AdminPanel() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
-                    <button onClick={() => startEdit(u)} className="p-1.5 hover:bg-[#f0efe9] text-gray-500 hover:text-accent" title="Edit"><Pencil size={14} /></button>
-                    <button onClick={() => setResetUser(u)} className="p-1.5 hover:bg-[#f0efe9] text-gray-500 hover:text-accent" title="Reset password"><KeyRound size={14} /></button>
+                    <button onClick={() => startEdit(u)} className="p-1.5 hover:bg-soft text-gray-500 hover:text-accent" title="Edit"><Pencil size={14} /></button>
+                    <button onClick={() => setResetUser(u)} className="p-1.5 hover:bg-soft text-gray-500 hover:text-accent" title="Reset password"><KeyRound size={14} /></button>
                     <button onClick={() => setConfirmDelete({ type: 'user', id: u.id, label: u.full_name })} className="p-1.5 hover:bg-clay/10 text-clay" title="Delete"><Trash2 size={14} /></button>
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       <section className="ledger overflow-hidden">
@@ -287,7 +284,7 @@ export default function AdminPanel() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-[#f0efe9] text-left font-mono text-xs uppercase tracking-wide text-gray-500">
+            <thead className="bg-soft text-left font-mono text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="px-5 py-3">Candidate</th>
                 <th className="px-4 py-3 hidden sm:table-cell">Position</th>
@@ -298,7 +295,7 @@ export default function AdminPanel() {
             </thead>
             <tbody>
               {rows.map(r => (
-                <tr key={r.id} className="border-t border-[#eee]">
+                <tr key={r.id} className="border-t border-line">
                   <td className="px-5 py-3 font-medium">{r.candidate_name}</td>
                   <td className="px-4 py-3 hidden sm:table-cell text-gray-600">{r.position || '—'}</td>
                   <td className="px-4 py-3">
@@ -327,9 +324,9 @@ export default function AdminPanel() {
       </section>
 
       {editUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setEditUser(null)} />
-          <div className="relative bg-white p-6 max-w-sm w-full mx-4 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center">
+          <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm fade" onClick={() => setEditUser(null)} />
+          <div className="relative bg-white rounded-3xl p-6 max-w-sm w-full mx-4 max-h-[90vh] overflow-auto shadow-xl pop space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-700">Edit user</h3>
               <button onClick={() => setEditUser(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>

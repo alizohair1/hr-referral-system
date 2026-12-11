@@ -1,3 +1,5 @@
+import Stepper from '../../components/Stepper'
+import { Celebrate } from '../../components/Mascot'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -13,7 +15,7 @@ import { useFormFields } from '../../hooks/useFormFields'
 import {
   uploadCv, validateCv, ACCEPTED_CV, MAX_CV_MB,
 } from '../../lib/cv'
-import { UploadCloud, CheckCircle2, X } from 'lucide-react'
+import { UploadCloud, X } from 'lucide-react'
 import { useEffect } from 'react'
 
 // ─── Rating widget ────────────────────────────────────────────────────────────
@@ -24,7 +26,7 @@ function RatingInput({ value, onChange }) {
         <button key={n} type="button" onClick={() => onChange(n)}
           className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
             ${value >= n ? 'bg-accent text-white border-accent'
-              : 'bg-white text-gray-400 border-[#d8d6cf] hover:border-accent hover:text-accent'}`}>
+              : 'bg-white text-gray-400 border-line hover:border-accent hover:text-accent'}`}>
           {n}
         </button>
       ))}
@@ -37,7 +39,7 @@ function RatingInput({ value, onChange }) {
 function AutoScoreDisplay({ value }) {
   const filled = value != null && value !== ''
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-[#f9f8f5] border-[#e4e2db]'}`}>
+    <div className={`flex items-center gap-3 px-4 py-3 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-soft border-line'}`}>
       <span className={`font-display text-2xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>
         {filled ? value : '—'}
       </span>
@@ -88,7 +90,7 @@ function FileUploadField({ label, accept, file, onFile, onClear, hint }) {
   return (
     <Field label={label}>
       {file ? (
-        <div className="flex items-center gap-3 px-4 py-3 border border-[#cfcdc6] bg-white">
+        <div className="flex items-center gap-3 px-4 py-3 border border-line bg-white">
           <UploadCloud size={18} className="text-accent shrink-0" />
           <span className="text-sm flex-1 truncate">{file.name}</span>
           <button type="button" onClick={onClear} className="text-gray-400 hover:text-clay">
@@ -96,7 +98,7 @@ function FileUploadField({ label, accept, file, onFile, onClear, hint }) {
           </button>
         </div>
       ) : (
-        <label className="flex items-center gap-3 px-4 py-6 border border-dashed border-[#cfcdc6] bg-white cursor-pointer hover:border-accent transition">
+        <label className="flex items-center gap-3 px-4 py-6 border border-dashed border-line bg-white cursor-pointer hover:border-accent transition">
           <UploadCloud size={20} className="text-accent" />
           <span className="text-sm text-gray-600">{hint}</span>
           <input type="file" accept={accept} className="hidden"
@@ -109,12 +111,14 @@ function FileUploadField({ label, accept, file, onFile, onClear, hint }) {
 
 function SectionHeader({ title, subtitle }) {
   return (
-    <div className="border-t border-[#e4e2db] pt-5 pb-1">
+    <div className="border-t border-line pt-5 pb-1">
       <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400">{title}</div>
       {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
     </div>
   )
 }
+
+const STEP_NAMES = ['Interview', 'OJE', 'CV & send']
 
 export default function ReferForm() {
   const { profile } = useAuth()
@@ -125,6 +129,7 @@ export default function ReferForm() {
   const [busy, setBusy]       = useState(false)
   const [err, setErr]         = useState('')
   const [done, setDone]       = useState(false)
+  const [step, setStep]       = useState(0)
   const { fields: customFields, loading: fieldsLoading } = useFormFields({ activeOnly: true })
 
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
@@ -150,8 +155,20 @@ export default function ReferForm() {
     setErr(''); setCv(file)
   }
 
+  const go = (n) => { setErr(''); setStep(n); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  // check this step's required fields before moving on
+  function next(form) {
+    if (!form.reportValidity()) return
+    const missing = [INTERVIEW_FIELDS, OJE_FIELDS][step].find((f) =>
+      f.required && f.type !== 'auto_score' && [undefined, null, '', 0].includes(answers[f.id]))
+    if (missing) return setErr(`Please fill: ${missing.label}`)
+    go(step + 1)
+  }
+
   async function submit(e) {
-    e.preventDefault(); setErr(''); setBusy(true)
+    e.preventDefault()
+    if (step < 2) return next(e.target)
+    setErr(''); setBusy(true)
     try {
       const allFields = [...INTERVIEW_FIELDS, ...OJE_FIELDS]
       for (const f of allFields) {
@@ -196,23 +213,20 @@ export default function ReferForm() {
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
 
-  if (done) return (
-    <div className="grid place-items-center py-24 text-center">
-      <CheckCircle2 size={48} className="text-moss" />
-      <h2 className="font-display text-2xl font-700 mt-4">Referral sent to HR</h2>
-      <p className="text-gray-500 mt-1">Redirecting to your referrals…</p>
-    </div>
-  )
+  if (done) return <Celebrate title="Referral sent to HR" text="Redirecting to your referrals…" />
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl mx-auto space-y-5">
       <header className="mb-6">
         <div className="font-mono text-xs uppercase tracking-widest text-gray-500">New referral</div>
         <h1 className="font-display text-3xl font-700 mt-1">Refer a Candidate</h1>
         <p className="text-sm text-gray-500 mt-1">Fill both forms, upload the CV, then send to HR.</p>
       </header>
 
-      <form onSubmit={submit} className="ledger p-6 space-y-5">
+      <Stepper steps={STEP_NAMES} current={step} />
+
+      <form onSubmit={submit} key={step} className="ledger p-5 sm:p-7 space-y-5 rise">
+        {step === 0 && <>
         <Field label="Candidate name" required>
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required />
         </Field>
@@ -230,6 +244,9 @@ export default function ReferForm() {
           })}
         </div>
 
+        </>}
+
+        {step === 1 && <>
         <SectionHeader title="OJE Form" subtitle="On-the-job evaluation details" />
         <div className="space-y-5">
           {OJE_FIELDS.map((f) => {
@@ -243,6 +260,9 @@ export default function ReferForm() {
           })}
         </div>
 
+        </>}
+
+        {step === 2 && <>
         {customFields.length > 0 && (
           <>
             <SectionHeader title="Additional questions" />
@@ -262,11 +282,16 @@ export default function ReferForm() {
           hint={`PDF, DOC, DOCX, JPG or PNG — max ${MAX_CV_MB} MB`}
         />
 
-        {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
+        </>}
+
+        {err && <div role="alert" className="text-sm text-clay bg-clay/10 border border-clay/30 rounded-xl px-3 py-2 pop">{err}</div>}
 
         <div className="flex gap-3 pt-2">
-          <Button type="submit" disabled={busy || fieldsLoading}>{busy ? <Spinner /> : 'Send to HR'}</Button>
-          <Button type="button" variant="ghost" onClick={() => nav('/bl')}>Cancel</Button>
+          {step > 0 && <Button type="button" variant="ghost" onClick={() => go(step - 1)}>Back</Button>}
+          <Button type="submit" disabled={busy || (step === 2 && fieldsLoading)}>
+            {busy ? <Spinner /> : step < 2 ? 'Next' : 'Send to HR'}
+          </Button>
+          <Button type="button" variant="ghost" className="ml-auto" onClick={() => nav('/bl')}>Cancel</Button>
         </div>
       </form>
     </div>

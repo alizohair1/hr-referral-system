@@ -132,7 +132,7 @@ export default function HRAllApplications() {
   }
 
   const hasFilters = stage !== ALL || branch !== ALL || dateFrom || dateTo || search.trim()
-  const inputCls   = 'px-3 py-2 text-sm border border-[#d8d6cf] bg-white focus:outline-none focus:border-accent'
+  const inputCls   = 'px-3 py-2 text-sm border border-line bg-white focus:outline-none focus:border-accent'
 
   if (loading) return <div className="grid place-items-center py-20"><Spinner /></div>
 
@@ -201,7 +201,7 @@ export default function HRAllApplications() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#f0efe9] text-left font-mono text-xs uppercase tracking-wide text-gray-500">
+              <thead className="bg-soft text-left font-mono text-xs uppercase tracking-wide text-gray-500">
                 <tr>
                   <th className="px-4 py-3">
                     <input type="checkbox"
@@ -222,7 +222,7 @@ export default function HRAllApplications() {
               <tbody>
                 {filtered.map(r => (
                   <tr key={r.id}
-                    className={`border-t border-[#eee] hover:bg-[#f9f8f5] transition ${selected.has(r.id) ? 'bg-accent/5' : ''}`}>
+                    className={`border-t border-line hover:bg-soft transition ${selected.has(r.id) ? 'bg-accent/5' : ''}`}>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <input type="checkbox"
                         checked={selected.has(r.id)}

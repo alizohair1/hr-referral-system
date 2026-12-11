@@ -1,6 +1,7 @@
+import { Pot } from '../../components/Mascot'
 import { useReferrals } from '../../hooks/useReferrals'
 import { STAGES, PIPELINE } from '../../lib/constants'
-import { Stat, Spinner } from '../../components/ui'
+import { Stat, Spinner, PageHeader } from '../../components/ui'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip,
   ResponsiveContainer, Cell, Legend,
@@ -42,16 +43,13 @@ export default function HRDashboard() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">HR overview</div>
-        <h1 className="font-display text-3xl font-700 mt-1">Dashboard</h1>
-      </header>
+      <PageHeader kicker="HR overview" title="Dashboard"><Pot size={100} /></PageHeader>
 
       {/* ── Stats ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 stagger">
         <Stat label="Referred by BLs" value={total} />
-        <Stat label="Total accepted"  value={accepted} accent="#1f7a5a" />
-        <Stat label="Total rejected"  value={rejected} accent="#c8462e" />
+        <Stat label="Total accepted"  value={accepted} accent="#177a52" />
+        <Stat label="Total rejected"  value={rejected} accent="#be1e3c" />
         <Stat label="Accept : Reject" value={ratio}    accent="#3b5bff" sub="accepted ÷ rejected" />
       </div>
 
@@ -76,15 +74,15 @@ export default function HRDashboard() {
                     height={blChart.length > 4 ? 50 : 30}
                   />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <Tooltip cursor={{ fill: '#00000008' }} />
+                  <Tooltip cursor={{ fill: '#d9420b0f' }} contentStyle={{ borderRadius: 12, borderColor: '#eadfce' }} />
                   <Legend
                     iconType="square"
                     iconSize={10}
                     wrapperStyle={{ fontSize: 11, fontFamily: 'JetBrains Mono' }}
                   />
-                  <Bar dataKey="Inbox"    fill="#6b7280" radius={[3,3,0,0]} />
-                  <Bar dataKey="Accepted" fill="#1f7a5a" radius={[3,3,0,0]} />
-                  <Bar dataKey="Rejected" fill="#c8462e" radius={[3,3,0,0]} />
+                  <Bar dataKey="Inbox"    fill="#3b5bff" radius={[6,6,0,0]} maxBarSize={40} />
+                  <Bar dataKey="Accepted" fill="#12a594" radius={[6,6,0,0]} maxBarSize={40} />
+                  <Bar dataKey="Rejected" fill="#b4233c" radius={[6,6,0,0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -101,8 +99,8 @@ export default function HRDashboard() {
             <BarChart data={timeline} margin={{ left: -20 }}>
               <XAxis dataKey="stage" tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-              <Tooltip cursor={{ fill: '#00000008' }} />
-              <Bar dataKey="count" radius={[3,3,0,0]}>
+              <Tooltip cursor={{ fill: '#d9420b0f' }} contentStyle={{ borderRadius: 12, borderColor: '#eadfce' }} />
+              <Bar dataKey="count" radius={[6,6,0,0]} maxBarSize={40}>
                 {timeline.map((d, i) => <Cell key={i} fill={d.color} />)}
               </Bar>
             </BarChart>
@@ -116,8 +114,8 @@ export default function HRDashboard() {
           <h2 className="font-display text-lg font-700">By branch leader</h2>
           <p className="text-sm text-gray-500">Accepted-to-rejected ratio per referrer.</p>
         </div>
-        <table className="w-full text-sm">
-          <thead className="bg-[#f0efe9] text-left font-mono text-xs uppercase tracking-wide text-gray-500">
+        <div className="overflow-x-auto"><table className="w-full text-sm">
+          <thead className="bg-soft text-left font-mono text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th className="px-6 py-3">Branch leader</th>
               <th className="px-4 py-3 text-center">Referred</th>
@@ -129,7 +127,7 @@ export default function HRDashboard() {
           </thead>
           <tbody>
             {blRows.map(b => (
-              <tr key={b.name} className="border-t border-[#eee]">
+              <tr key={b.name} className="border-t border-line">
                 <td className="px-6 py-3 font-medium">{b.name}</td>
                 <td className="px-4 py-3 text-center">{b.referred}</td>
                 <td className="px-4 py-3 text-center text-gray-500">{b.inbox}</td>
@@ -144,7 +142,7 @@ export default function HRDashboard() {
               <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">No data yet.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   )

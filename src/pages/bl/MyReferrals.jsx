@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useReferrals } from '../../hooks/useReferrals'
-import { StageBadge, Spinner, Empty } from '../../components/ui'
+import { StageBadge, Spinner, Empty, PageHeader } from '../../components/ui'
 import ReferralDrawer from '../../components/ReferralDrawer'
 
 export default function MyReferrals() {
@@ -10,16 +10,13 @@ export default function MyReferrals() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">All time</div>
-        <h1 className="font-display text-3xl font-700 mt-1">My referrals</h1>
-      </header>
+      <PageHeader kicker="All time" title="My referrals" />
 
       {rows.length === 0
         ? <Empty title="No referrals yet" hint="Use “Refer candidate” to send your first one." />
         : <div className="ledger overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-[#f0efe9] text-left font-mono text-xs uppercase tracking-wide text-gray-500">
+            <div className="overflow-x-auto"><table className="w-full text-sm">
+              <thead className="bg-soft text-left font-mono text-xs uppercase tracking-wide text-gray-500">
                 <tr>
                   <th className="px-4 py-3">Candidate</th>
                   <th className="px-4 py-3 hidden sm:table-cell">Position</th>
@@ -30,7 +27,7 @@ export default function MyReferrals() {
               <tbody>
                 {rows.map(r => (
                   <tr key={r.id} onClick={() => setSel(r)}
-                    className="border-t border-[#eee] hover:bg-[#faf9f5] cursor-pointer">
+                    className="border-t border-line hover:bg-soft cursor-pointer">
                     <td className="px-4 py-3 font-medium">{r.candidate_name}</td>
                     <td className="px-4 py-3 hidden sm:table-cell text-gray-600">{r.position}</td>
                     <td className="px-4 py-3"><StageBadge stage={r.stage} /></td>
@@ -38,7 +35,7 @@ export default function MyReferrals() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>}
 
       {sel && <ReferralDrawer referral={sel} onClose={() => setSel(null)} canAct={false} />}

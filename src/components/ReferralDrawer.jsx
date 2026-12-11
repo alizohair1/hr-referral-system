@@ -1,3 +1,4 @@
+import Journey from './Journey'
 import { useEffect, useState, Component } from 'react'
 import { supabase } from '../lib/supabase'
 import { getCvObjectUrl } from '../lib/cv'
@@ -21,7 +22,7 @@ function sv(v) {
 function Row({ label, value }) {
   if (!value && value !== 0) return null
   return (
-    <div className="flex justify-between gap-4 py-2 border-b border-[#eee]">
+    <div className="flex justify-between gap-4 py-2 border-b border-line">
       <span className="font-mono text-xs uppercase tracking-wide text-gray-500 shrink-0">{label}</span>
       <span className="text-sm text-right">{value}</span>
     </div>
@@ -34,7 +35,7 @@ function RatingDisplay({ value }) {
       {[1, 2, 3, 4, 5].map((n) => (
         <span key={n}
           className={`w-7 h-7 flex items-center justify-center text-xs font-mono font-600 rounded border
-            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-300 border-[#e4e2db]'}`}>
+            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-300 border-line'}`}>
           {n}
         </span>
       ))}
@@ -48,7 +49,7 @@ function RatingInput({ value, onChange }) {
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" onClick={() => onChange(n)}
           className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
-            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-[#d8d6cf] hover:border-accent hover:text-accent'}`}>
+            ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-line hover:border-accent hover:text-accent'}`}>
           {n}
         </button>
       ))}
@@ -60,7 +61,7 @@ function RatingInput({ value, onChange }) {
 function AutoScoreDisplay({ value }) {
   const filled = value != null && value !== ''
   return (
-    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-[#f9f8f5] border-[#e4e2db]'}`}>
+    <div className={`flex items-center gap-3 px-3 py-2 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-soft border-line'}`}>
       <span className={`font-display text-xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>{filled ? value : '—'}</span>
       <span className="text-xs text-gray-500">auto-calculated</span>
     </div>
@@ -68,7 +69,7 @@ function AutoScoreDisplay({ value }) {
 }
 
 function HRInterviewForm({ referralId, existingFeedback, onSaved }) {
-  const inputCls = 'w-full px-3 py-2 text-sm border border-[#d8d6cf] bg-white focus:outline-none focus:border-accent'
+  const inputCls = 'w-full px-3 py-2 text-sm border border-line bg-white focus:outline-none focus:border-accent'
   const [open, setOpen]       = useState(!!existingFeedback)
   const [answers, setAnswers] = useState(() => {
     if (!existingFeedback || typeof existingFeedback !== 'object') return {}
@@ -171,7 +172,7 @@ function HRInterviewView({ feedback }) {
         <div className="ledger-tight p-4 space-y-2">
           {Object.values(feedback).map((a, i) =>
             a?.type === 'rating' || a?.type === 'auto_score' ? (
-              <div key={i} className="py-2 border-b border-[#eee]">
+              <div key={i} className="py-2 border-b border-line">
                 <div className="font-mono text-xs uppercase tracking-wide text-gray-500 mb-1">{a.label}</div>
                 {a.type === 'rating' ? <RatingDisplay value={Number(sv(a.value))} /> : <div className="font-display text-lg font-700 text-moss">{sv(a.value)}</div>}
               </div>
@@ -195,12 +196,12 @@ function BLAnswersView({ answers, ojeOnly = false }) {
 
   return entries.map((a, i) =>
     a.type === 'rating' ? (
-      <div key={i} className="py-2 border-b border-[#eee]">
+      <div key={i} className="py-2 border-b border-line">
         <div className="font-mono text-xs uppercase tracking-wide text-gray-500 mb-1">{a.label}</div>
         <RatingDisplay value={Number(safeValue(a.value))} />
       </div>
     ) : a.type === 'auto_score' ? (
-      <div key={i} className="py-2 border-b border-[#eee]">
+      <div key={i} className="py-2 border-b border-line">
         <div className="font-mono text-xs uppercase tracking-wide text-gray-500 mb-1">{a.label}</div>
         <div className="font-display text-lg font-700 text-moss">{safeValue(a.value)}</div>
       </div>
@@ -209,7 +210,7 @@ function BLAnswersView({ answers, ojeOnly = false }) {
 }
 
 function EditForm({ referral, onSaved, onCancel }) {
-  const inputCls = 'w-full px-3 py-2 text-sm border border-[#d8d6cf] bg-white focus:outline-none focus:border-accent'
+  const inputCls = 'w-full px-3 py-2 text-sm border border-line bg-white focus:outline-none focus:border-accent'
   const allFields = [...INTERVIEW_FIELDS, ...OJE_FIELDS]
   const rawAnswers = referral.answers && typeof referral.answers === 'object' ? referral.answers : {}
   const [candidateName, setCandidateName] = useState(referral.candidate_name || '')
@@ -276,11 +277,11 @@ function EditForm({ referral, onSaved, onCancel }) {
         <label className="block font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">Candidate Name <span className="text-clay">*</span></label>
         <input className={inputCls} value={candidateName} onChange={(e) => setCandidateName(e.target.value)} required />
       </div>
-      <div className="border-t border-[#e4e2db] pt-4">
+      <div className="border-t border-line pt-4">
         <div className="font-mono text-[10px] uppercase tracking-widest text-gray-400 mb-3">Interview Form</div>
         <div className="space-y-4">{INTERVIEW_FIELDS.map((f) => <EditField key={f.id} field={f} value={answers[f.id]} onChange={setAns(f.id)} inputCls={inputCls} />)}</div>
       </div>
-      <div className="border-t border-[#e4e2db] pt-4">
+      <div className="border-t border-line pt-4">
         <div className="font-mono text-[10px] uppercase tracking-widest text-gray-400 mb-3">OJE Form</div>
         <div className="space-y-4">{OJE_FIELDS.map((f) => <EditField key={f.id} field={f} value={answers[f.id]} onChange={setAns(f.id)} inputCls={inputCls} />)}</div>
       </div>
@@ -298,7 +299,7 @@ function EditField({ field, value, onChange, inputCls }) {
   if (field.type === 'auto_score') return (
     <div>
       <div className="font-mono text-[10px] uppercase tracking-wide text-gray-500 mb-1">{field.label}</div>
-      <div className="px-3 py-2 bg-[#f9f8f5] border border-[#e4e2db] text-sm text-moss font-700">{value || '—'} <span className="text-xs text-gray-400 font-400">auto-calculated</span></div>
+      <div className="px-3 py-2 bg-soft border border-line text-sm text-moss font-700">{value || '—'} <span className="text-xs text-gray-400 font-400">auto-calculated</span></div>
     </div>
   )
   if (field.type === 'rating') return (
@@ -307,7 +308,7 @@ function EditField({ field, value, onChange, inputCls }) {
       <div className="flex items-center gap-1">
         {[1,2,3,4,5].map((n) => (
           <button key={n} type="button" onClick={() => onChange(n)}
-            className={`w-8 h-8 rounded border text-xs font-mono font-600 transition ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-[#d8d6cf] hover:border-accent'}`}>{n}</button>
+            className={`w-8 h-8 rounded border text-xs font-mono font-600 transition ${value >= n ? 'bg-accent text-white border-accent' : 'bg-white text-gray-400 border-line hover:border-accent'}`}>{n}</button>
         ))}
         {value > 0 && <button type="button" onClick={() => onChange(0)} className="ml-1 text-xs text-gray-400 hover:text-clay underline">clear</button>}
       </div>
@@ -403,12 +404,12 @@ function ReferralDrawer({ referral, onClose, canAct }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-paper h-full overflow-auto shadow-2xl">
+    <div className="fixed inset-0 z-50 !m-0 flex justify-end">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm fade" onClick={onClose} />
+      <div className="relative w-full max-w-md bg-paper h-full sm:rounded-l-3xl drawer overflow-auto shadow-2xl">
 
         {/* Header */}
-        <div className="sticky top-0 bg-ink text-paper px-6 py-4 flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-ink text-paper px-6 py-4 flex items-center justify-between">
           <div>
             <div className="font-display text-lg font-700">{referral.candidate_name}</div>
             <div className="text-white/60 text-sm">{referral.position || '—'}</div>
@@ -428,6 +429,8 @@ function ReferralDrawer({ referral, onClose, canAct }) {
           {editing ? (
             <EditForm referral={referral} onSaved={() => { setEditing(false); onClose() }} onCancel={() => setEditing(false)} />
           ) : (<>
+
+          <Journey stage={referral.stage} atBranch={referral.bl_oje_pending} />
 
           {/* Stage + No Show badge + date */}
           <div className="flex items-center justify-between">
@@ -459,12 +462,12 @@ function ReferralDrawer({ referral, onClose, canAct }) {
               <div className="ledger-tight p-4 space-y-2">
                 {hrInitiatedAnswers.map((a, i) =>
                   a.type === 'rating' ? (
-                    <div key={i} className="py-2 border-b border-[#eee]">
+                    <div key={i} className="py-2 border-b border-line">
                       <div className="font-mono text-xs uppercase tracking-wide text-gray-500 mb-1">{a.label}</div>
                       <RatingDisplay value={Number(sv(a.value))} />
                     </div>
                   ) : a.type === 'auto_score' ? (
-                    <div key={i} className="py-2 border-b border-[#eee]">
+                    <div key={i} className="py-2 border-b border-line">
                       <div className="font-mono text-xs uppercase tracking-wide text-gray-500 mb-1">{a.label}</div>
                       <div className="font-display text-lg font-700 text-moss">{sv(a.value)}</div>
                     </div>
@@ -510,7 +513,7 @@ function ReferralDrawer({ referral, onClose, canAct }) {
               <h3 className="font-mono text-xs uppercase tracking-widest text-gray-500 mb-2 flex items-center gap-1.5">
                 <Clock size={13} /> Timeline
               </h3>
-              <ol className="space-y-2">
+              <ol className="space-y-2 stagger">
                 {events.map((e) => (
                   <li key={e.id} className="flex items-start gap-3 text-sm">
                     <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: STAGES[e.to_stage]?.color }} />
@@ -533,7 +536,7 @@ function ReferralDrawer({ referral, onClose, canAct }) {
                 <>
                   <textarea value={reason} onChange={(e) => setReason(e.target.value)}
                     placeholder="Reason / note (optional)"
-                    className="w-full px-3 py-2 text-sm border border-[#d8d6cf] bg-white focus:outline-none focus:border-accent" rows={2} />
+                    className="w-full px-3 py-2 text-sm border border-line bg-white focus:outline-none focus:border-accent" rows={2} />
                   <div className="flex flex-wrap gap-2">
                     {nextStages.filter((s) => STAGES[s]).map((s) => (
                       <Button key={s} disabled={busy}
@@ -562,9 +565,9 @@ class DrawerErrorBoundary extends Component {
   static getDerivedStateFromError(e) { return { error: e } }
   render() {
     if (this.state.error) return (
-      <div className="fixed inset-0 z-50 flex justify-end">
-        <div className="absolute inset-0 bg-black/30" onClick={this.props.onClose} />
-        <div className="relative w-full max-w-md bg-paper h-full flex flex-col items-center justify-center gap-4 shadow-2xl p-8">
+      <div className="fixed inset-0 z-50 !m-0 flex justify-end">
+        <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm fade" onClick={this.props.onClose} />
+        <div className="relative w-full max-w-md bg-paper h-full sm:rounded-l-3xl drawer flex flex-col items-center justify-center gap-4 shadow-2xl p-8">
           <div className="text-clay text-sm font-medium">Failed to load application details.</div>
           <div className="text-xs text-gray-400 font-mono">{String(this.state.error?.message || '')}</div>
           <button onClick={this.props.onClose} className="px-4 py-2 bg-ink text-paper text-sm">Close</button>

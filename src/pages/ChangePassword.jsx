@@ -1,9 +1,9 @@
+import { Pot } from '../components/Mascot'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Button, Field, inputCls, Spinner } from '../components/ui'
-import { KeyRound } from 'lucide-react'
 
 export default function ChangePassword() {
   const { refreshProfile, signOut } = useAuth()
@@ -31,10 +31,10 @@ export default function ChangePassword() {
   async function out() { await signOut(); nav('/login') }
 
   return (
-    <div className="min-h-screen grid place-items-center p-8 bg-paper">
-      <form onSubmit={submit} className="w-full max-w-sm ledger p-8 space-y-5">
+    <div className="min-h-screen grid place-items-center p-6">
+      <form onSubmit={submit} className="w-full max-w-sm ledger p-8 space-y-5 pop">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 grid place-items-center bg-ink text-paper"><KeyRound size={18} /></div>
+          <Pot size={80} />
           <div>
             <h2 className="font-display text-xl font-700">Set a new password</h2>
             <p className="text-sm text-gray-500">Required before you continue.</p>

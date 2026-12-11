@@ -12,7 +12,7 @@ function FixedFormBanner({ title, filledBy, fields }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="border border-[#e4e2db] bg-[#f9f8f5] mb-3">
+    <div className="border border-line bg-soft mb-3">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -33,7 +33,7 @@ function FixedFormBanner({ title, filledBy, fields }) {
       </button>
 
       {open && (
-        <ol className="border-t border-[#e4e2db] px-3 py-2 space-y-1">
+        <ol className="border-t border-line px-3 py-2 space-y-1">
           {fields.map((f) => (
             <li key={f.id} className="flex items-center gap-2 py-1 text-sm text-gray-600">
               <span className="w-1.5 h-1.5 rounded-full bg-gray-300 shrink-0" />
@@ -170,8 +170,8 @@ export default function FormBuilder() {
                 key={f.id}
                 className={`flex items-center gap-3 px-3 py-2.5 border
                   ${f.active
-                    ? 'bg-white border-[#e4e2db]'
-                    : 'bg-[#f3f2ee] border-dashed border-[#cfcdc6] opacity-70'}`}
+                    ? 'bg-white border-line'
+                    : 'bg-soft border-dashed border-line opacity-70'}`}
               >
                 <GripVertical size={15} className="text-gray-300 shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -184,20 +184,20 @@ export default function FormBuilder() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <button title="Move up" onClick={() => moveField(idx, -1)} className="p-1.5 hover:bg-[#f0efe9]">
+                  <button title="Move up" onClick={() => moveField(idx, -1)} className="p-1.5 hover:bg-soft">
                     <ArrowUp size={14} />
                   </button>
-                  <button title="Move down" onClick={() => moveField(idx, 1)} className="p-1.5 hover:bg-[#f0efe9]">
+                  <button title="Move down" onClick={() => moveField(idx, 1)} className="p-1.5 hover:bg-soft">
                     <ArrowDown size={14} />
                   </button>
                   <button
                     title={f.active ? 'Hide' : 'Show'}
                     onClick={() => toggleActive(f)}
-                    className="p-1.5 hover:bg-[#f0efe9] text-xs font-mono"
+                    className="p-1.5 hover:bg-soft text-xs font-mono"
                   >
                     {f.active ? 'HIDE' : 'SHOW'}
                   </button>
-                  <button title="Edit" onClick={() => startEdit(f)} className="p-1.5 hover:bg-[#f0efe9]">
+                  <button title="Edit" onClick={() => startEdit(f)} className="p-1.5 hover:bg-soft">
                     <Pencil size={14} />
                   </button>
                   <button title="Delete" onClick={() => remove(f.id)} className="p-1.5 hover:bg-clay/10 text-clay">
@@ -210,7 +210,7 @@ export default function FormBuilder() {
         )}
 
       {/* ── Add / Edit form ── */}
-      <form onSubmit={save} className="border-t border-[#eee] pt-5 space-y-4">
+      <form onSubmit={save} className="border-t border-line pt-5 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-display font-700">{editingId ? 'Edit field' : 'Add custom field'}</h3>
           {editingId && (

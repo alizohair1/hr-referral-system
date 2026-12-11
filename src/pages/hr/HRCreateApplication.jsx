@@ -1,3 +1,5 @@
+import Stepper from '../../components/Stepper'
+import { Celebrate, Pot } from '../../components/Mascot'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -5,7 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { BRANCHES, INTERVIEW_FIELDS, IV_RATING_IDS, IV_SCORE_FORMULA } from '../../lib/constants'
 import { Button, Field, inputCls, Spinner } from '../../components/ui'
 import { uploadCv, validateCv, ACCEPTED_CV, MAX_CV_MB } from '../../lib/cv'
-import { UploadCloud, CheckCircle2, X } from 'lucide-react'
+import { UploadCloud, X } from 'lucide-react'
 
 function RatingInput({ value, onChange }) {
   return (
@@ -14,7 +16,7 @@ function RatingInput({ value, onChange }) {
         <button key={n} type="button" onClick={() => onChange(n)}
           className={`w-9 h-9 rounded border text-sm font-mono font-600 transition
             ${value >= n ? 'bg-accent text-white border-accent'
-              : 'bg-white text-gray-400 border-[#d8d6cf] hover:border-accent hover:text-accent'}`}>
+              : 'bg-white text-gray-400 border-line hover:border-accent hover:text-accent'}`}>
           {n}
         </button>
       ))}
@@ -27,7 +29,7 @@ function RatingInput({ value, onChange }) {
 function AutoScoreDisplay({ value }) {
   const filled = value != null && value !== ''
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-[#f9f8f5] border-[#e4e2db]'}`}>
+    <div className={`flex items-center gap-3 px-4 py-3 rounded border ${filled ? 'bg-moss/10 border-moss/30' : 'bg-soft border-line'}`}>
       <span className={`font-display text-2xl font-700 ${filled ? 'text-moss' : 'text-gray-300'}`}>{filled ? value : '—'}</span>
       <span className="text-sm text-gray-500">auto-calculated</span>
     </div>
@@ -65,13 +67,13 @@ function FileUploadField({ label, accept, file, onFile, onClear, hint }) {
   return (
     <Field label={label}>
       {file ? (
-        <div className="flex items-center gap-3 px-4 py-3 border border-[#cfcdc6] bg-white">
+        <div className="flex items-center gap-3 px-4 py-3 border border-line bg-white">
           <UploadCloud size={18} className="text-accent shrink-0" />
           <span className="text-sm flex-1 truncate">{file.name}</span>
           <button type="button" onClick={onClear} className="text-gray-400 hover:text-clay"><X size={16} /></button>
         </div>
       ) : (
-        <label className="flex items-center gap-3 px-4 py-6 border border-dashed border-[#cfcdc6] bg-white cursor-pointer hover:border-accent transition">
+        <label className="flex items-center gap-3 px-4 py-6 border border-dashed border-line bg-white cursor-pointer hover:border-accent transition">
           <UploadCloud size={20} className="text-accent" />
           <span className="text-sm text-gray-600">{hint}</span>
           <input type="file" accept={accept} className="hidden"
@@ -95,6 +97,7 @@ export default function HRCreateApplication() {
   const [busy, setBusy]                   = useState(false)
   const [err, setErr]                     = useState('')
   const [done, setDone]                   = useState(false)
+  const [step, setStep]                   = useState(0)
   const [doneType, setDoneType]           = useState('') // 'sent' | 'not_recommended'
 
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
@@ -113,10 +116,13 @@ export default function HRCreateApplication() {
     setErr(''); setCv(file)
   }
 
+  const go = (n) => { setErr(''); setStep(n); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+
   async function submit(e) {
     e.preventDefault(); setErr('')
+    if (step === 0) return go(1)
     if (!candidateName.trim()) return setErr('Candidate name is required.')
-    if (!branch) return setErr('Please select a branch.')
+    if (!branch) { setStep(0); return setErr('Please select a branch.') }
     for (const f of INTERVIEW_FIELDS) {
       if (!f.required || f.type === 'auto_score') continue
       const v = answers[f.id]
@@ -188,34 +194,28 @@ export default function HRCreateApplication() {
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
 
-  if (done) return (
-    <div className="grid place-items-center py-24 text-center">
-      {doneType === 'not_recommended'
-        ? <>
-            <div className="w-12 h-12 rounded-full bg-clay/10 flex items-center justify-center">
-              <X size={24} className="text-clay" />
-            </div>
-            <h2 className="font-display text-2xl font-700 mt-4">Marked as Not Recommended</h2>
-            <p className="text-gray-500 mt-1">Application saved and moved to rejected. Redirecting…</p>
-          </>
-        : <>
-            <CheckCircle2 size={48} className="text-moss" />
-            <h2 className="font-display text-2xl font-700 mt-4">Application sent to branch</h2>
-            <p className="text-gray-500 mt-1">The BL will fill the OJE form and send it back.</p>
-          </>
-      }
-    </div>
-  )
+  if (done) return doneType === 'not_recommended'
+    ? (
+      <div className="grid place-items-center py-24 text-center pop">
+        <Pot size={160} mood="sleepy" />
+        <h2 className="font-display text-3xl font-800 mt-4">Marked as Not Recommended</h2>
+        <p className="text-gray-500 mt-1">Application saved and moved to rejected. Redirecting…</p>
+      </div>
+    )
+    : <Celebrate title="Application sent to branch" text="The BL will fill the OJE form and send it back." />
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl mx-auto space-y-5">
       <header className="mb-6">
         <div className="font-mono text-xs uppercase tracking-widest text-gray-500">{isOL ? 'Operations' : 'HR panel'}</div>
         <h1 className="font-display text-3xl font-700 mt-1">Create Application</h1>
         <p className="text-sm text-gray-500 mt-1">Fill the interview form and assign to a branch BL for OJE.</p>
       </header>
 
-      <form onSubmit={submit} className="ledger p-6 space-y-5">
+      <Stepper steps={['Candidate', 'Interview']} current={step} />
+
+      <form onSubmit={submit} key={step} className="ledger p-5 sm:p-7 space-y-5 rise">
+        {step === 0 && <>
         <Field label="Candidate name" required>
           <input className={inputCls} value={candidateName} onChange={(e) => setCandidateName(e.target.value)} required />
         </Field>
@@ -229,7 +229,16 @@ export default function HRCreateApplication() {
           <p className="text-sm text-clay">No branches are assigned to you yet. Ask your admin.</p>
         )}
 
-        <div className="border-t border-[#e4e2db] pt-5">
+        <div className="border-t border-line pt-5">
+          <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-4">Upload CV</div>
+          <FileUploadField label="Upload CV" accept={ACCEPTED_CV} file={cv}
+            onFile={(f) => { if (!f) return; const e = validateCv(f); if (e) { setErr(e); return; } setErr(''); setCv(f) }}
+            onClear={() => setCv(null)} hint={`PDF, DOC, DOCX, JPG or PNG — max ${MAX_CV_MB} MB`} />
+        </div>
+        </>}
+
+        {step === 1 && <>
+        <div className="border-t border-line pt-5">
           <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-4">Interview Form</div>
           <div className="space-y-5">
             {INTERVIEW_FIELDS.map((f) => {
@@ -243,25 +252,20 @@ export default function HRCreateApplication() {
             })}
           </div>
         </div>
+        </>}
 
-        <div className="border-t border-[#e4e2db] pt-5">
-          <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-4">Upload CV</div>
-          <FileUploadField label="Upload CV" accept={ACCEPTED_CV} file={cv}
-            onFile={(f) => { if (!f) return; const e = validateCv(f); if (e) { setErr(e); return; } setErr(''); setCv(f) }}
-            onClear={() => setCv(null)} hint={`PDF, DOC, DOCX, JPG or PNG — max ${MAX_CV_MB} MB`} />
-        </div>
-
-        {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
+        {err && <div role="alert" className="text-sm text-clay bg-clay/10 border border-clay/30 rounded-xl px-3 py-2 pop">{err}</div>}
         <div className="flex flex-wrap gap-3 pt-2">
+          {step > 0 && <Button type="button" variant="ghost" onClick={() => go(0)}>Back</Button>}
           <Button type="submit" disabled={busy}>
-            {busy ? <Spinner /> : 'Send to branch BL'}
+            {busy ? <Spinner /> : step === 0 ? 'Next' : 'Send to branch BL'}
           </Button>
-          {!isOL && (
+          {step === 1 && !isOL && (
             <Button type="button" variant="reject" disabled={busy} onClick={notRecommended}>
               {busy ? <Spinner /> : 'Not Recommended'}
             </Button>
           )}
-          <Button type="button" variant="ghost" onClick={() => nav(home)}>Cancel</Button>
+          <Button type="button" variant="ghost" className="ml-auto" onClick={() => nav(home)}>Cancel</Button>
         </div>
       </form>
     </div>

@@ -6,11 +6,59 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: 'Inter', sans-serif;
-  background: #f6f5f1;
-  color: #13161c;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: radial-gradient(1000px 500px at 100% -10%, #ffe6b0aa, transparent 60%),
+              radial-gradient(800px 500px at -10% 110%, #ffd5c2aa, transparent 60%), #fff8ee;
+  background-attachment: fixed;
+  color: #1d1410;
   -webkit-font-smoothing: antialiased;
 }
-.ledger { background:#fff; border:1px solid #e4e2db; box-shadow:2px 2px 0 #e4e2db; }
-.ledger-tight { background:#fff; border:1px solid #e4e2db; }
-@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+h1, h2 { letter-spacing: -0.02em; }
+.ledger { background:#fff; border:1px solid #eadfce; border-radius:20px; box-shadow:0 1px 2px #7a4a1a0d, 0 12px 32px -18px #7a4a1a40; }
+.ledger-tight { background:#fff; border:1px solid #eadfce; border-radius:16px; }
+button.ledger, a.ledger-tight { transition: transform .25s cubic-bezier(.3,1.6,.5,1), box-shadow .25s, border-color .2s; }
+button.ledger:hover, a.ledger-tight:hover { transform: translateY(-5px); box-shadow:0 18px 36px -18px #d9420b66; }
+button:focus-visible, a:focus-visible { outline: 3px solid #ffc83d; outline-offset: 2px; }
+input[type=checkbox] { accent-color: #d9420b; }
+tbody tr { transition: background-color .2s; }
+
+/* ── motion ──
+   fill-mode "backwards" everywhere: a finished transform would trap fixed-position drawers */
+@keyframes rise    { from { opacity:0; transform: translateY(18px) } }
+@keyframes pop     { from { opacity:0; transform: scale(.85) } }
+@keyframes slide   { from { transform: translateX(100%) } }
+@keyframes fade    { from { opacity:0 } }
+@keyframes float   { 50% { transform: translateY(-9px) } }
+@keyframes blink   { 0%,92%,100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes bubble  { 0% { transform: translateY(70px) scale(.2); opacity:0 } 25% { opacity:1 } 100% { transform: translateY(-120px) scale(1.15); opacity:0 } }
+@keyframes blip    { 0%,100% { transform: scaleY(.3) } 50% { transform: scaleY(1.35) } }
+@keyframes squash  { 50% { transform: scale(1.025,.975) } }
+@keyframes lick    { 0%,60%,100% { transform: none } 72% { transform: translate(14px,10px) rotate(-6deg) } 84% { transform: translate(-6px,4px) } }
+@keyframes zz      { from { transform: translateY(30px); opacity:0 } 40% { opacity:1 } to { transform: translateY(-50px); opacity:0 } }
+@keyframes wiggle  { 25% { transform: rotate(-5deg) } 75% { transform: rotate(5deg) } }
+@keyframes hop     { 0%,80%,100% { transform: translateY(0) } 40% { transform: translateY(-6px) } }
+@keyframes fall    { from { transform: translateY(-10vh) rotate(0) } to { transform: translateY(105vh) rotate(720deg) } }
+@keyframes drift   { 0%,100% { transform: translate(0,0); opacity:.2 } 50% { transform: translate(24px,-30px); opacity:1 } }
+
+.rise   { animation: rise .5s cubic-bezier(.2,.8,.2,1) backwards; }
+.pop    { animation: pop .4s cubic-bezier(.3,1.5,.5,1) backwards; }
+.drawer { animation: slide .4s cubic-bezier(.2,.9,.2,1) backwards; }
+.fade   { animation: fade .3s backwards; }
+.stagger > * { animation: rise .55s cubic-bezier(.2,.8,.2,1) backwards; }
+.stagger > :nth-child(2) { animation-delay:.06s } .stagger > :nth-child(3) { animation-delay:.12s }
+.stagger > :nth-child(4) { animation-delay:.18s } .stagger > :nth-child(5) { animation-delay:.24s }
+.stagger > :nth-child(n+6) { animation-delay:.3s }
+
+.mascot :is(.body,.bubble,.blip,.eye,.tongue) { transform-box: fill-box; }  /* not *: it would displace the rotated handles */
+.mascot      { overflow: visible; }
+.mascot .body   { transform-origin: 50% 100%; animation: squash 2.4s ease-in-out infinite; }
+.mascot .bubble { transform-origin: center; animation: bubble 2.8s ease-in infinite backwards; }
+.mascot .blip   { transform-origin: 50% 100%; animation: blip 1.6s ease-in-out infinite; }
+.mascot .eye    { transform-origin: center; animation: blink 4s infinite; }
+.mascot .tongue { transform-origin: 30% 0%; animation: lick 3.6s ease-in-out infinite; }
+.mascot .zz     { animation: zz 2.4s ease-out infinite backwards; }
+.mascot.party       { animation: float .8s ease-in-out infinite; }
+.mascot.party .bubble { animation-duration: 1.2s; }
+.mascot:hover .body { animation: wiggle .5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} .confetti{display:none} }

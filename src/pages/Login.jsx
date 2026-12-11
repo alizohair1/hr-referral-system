@@ -1,3 +1,4 @@
+import { Pot } from '../components/Mascot'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -28,29 +29,31 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
-      <div className="hidden lg:flex flex-col justify-between bg-ink text-paper p-12">
-        <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="" className="h-9 w-auto"
-            onError={(e) => { e.currentTarget.style.display = 'none' }} />
-          <div className="font-display text-xl font-700">Referral Desk</div>
-        </div>
-        <div>
-          <h1 className="font-display text-5xl leading-[1.05] font-700">
-            Every referral,<br/>tracked from<br/><span className="text-accent">desk to decision.</span>
+      <div className="hidden lg:flex relative overflow-hidden flex-col justify-between bg-ink text-paper p-12 m-3 rounded-[2rem]">
+        {Array.from({ length: 22 }, (_, i) => (
+          <span key={i} aria-hidden="true" className="absolute w-1.5 h-1.5 rounded-full bg-[#ff8a1f] shadow-[0_0_12px_3px_#ff6f03]"
+            style={{ left: `${(i * 41) % 97}%`, top: `${(i * 29) % 93}%`, animation: `drift ${4 + (i % 5)}s ${i * 0.3}s ease-in-out infinite` }} />
+        ))}
+        <div className="font-display text-xl font-800">Referral Desk</div>
+        <div className="relative stagger">
+          <h1 className="font-display text-6xl leading-[1.02] font-800">
+            Know someone<br/>great?<br/><span className="text-glow">Add them to the pot.</span>
           </h1>
           <p className="mt-6 text-white/60 max-w-sm">
-            Branch leaders refer candidates. HR claims, screens, and decides — one ledger, no double work.
+            Every referral tracked from the branch to the final decision.
           </p>
+          <Pot size={230} className="mt-8" />
         </div>
-        <div className="font-mono text-xs text-white/40">BL · HR · ADMIN</div>
+        <div className="font-mono text-xs text-white/40">BL · OL · HR · ADMIN</div>
       </div>
 
-      <div className="grid place-items-center p-8">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <img src="/logo.png" alt="" className="h-12 w-auto mb-2 lg:hidden"
+      <div className="grid place-items-center p-6">
+        <form onSubmit={submit} className="ledger w-full max-w-sm p-7 space-y-4 rise">
+          <div className="flex justify-center lg:hidden"><Pot size={130} /></div>
+          <img src="/logo.png" alt="" className="h-12 w-auto"
             onError={(e) => { e.currentTarget.style.display = 'none' }} />
           <div>
-            <h2 className="font-display text-2xl font-700">Sign in</h2>
+            <h2 className="font-display text-3xl font-800">Welcome back</h2>
             <p className="text-sm text-gray-500 mt-1">Use the credentials your admin gave you.</p>
           </div>
 
