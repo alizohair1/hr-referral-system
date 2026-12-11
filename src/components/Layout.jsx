@@ -7,13 +7,17 @@ const navByRole = {
     { to: '/bl',           label: 'Dashboard',       icon: LayoutDashboard, end: true },
     { to: '/bl/refer',     label: 'Refer candidate', icon: FilePlus2 },
     { to: '/bl/referrals', label: 'My referrals',    icon: ListChecks },
-    { to: '/bl/inbox',     label: 'HR Inbox',        icon: Inbox },
+    { to: '/bl/inbox',     label: 'OJE Inbox',       icon: Inbox },
   ],
   hr: [
     { to: '/hr',               label: 'Dashboard',        icon: LayoutDashboard, end: true },
     { to: '/hr/board',         label: 'Pipeline',         icon: Inbox },
     { to: '/hr/applications',  label: 'All applications', icon: TableProperties },
     { to: '/hr/create',        label: 'Create application', icon: PlusCircle },
+  ],
+  ol: [
+    { to: '/ol',        label: 'My candidates',      icon: ListChecks, end: true },
+    { to: '/ol/create', label: 'Create application', icon: PlusCircle },
   ],
   admin: [
     { to: '/admin',            label: 'Admin',            icon: Users,          end: true },
@@ -22,7 +26,7 @@ const navByRole = {
     { to: '/hr/applications',  label: 'All applications', icon: TableProperties },
     { to: '/hr/create',        label: 'Create application', icon: PlusCircle },
     { to: '/bl',               label: 'BL view',          icon: ListChecks },
-    { to: '/bl/inbox',         label: 'HR Inbox',         icon: Inbox },
+    { to: '/bl/inbox',         label: 'OJE Inbox',        icon: Inbox },
   ],
 }
 

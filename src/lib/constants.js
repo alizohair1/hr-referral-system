@@ -10,6 +10,8 @@ export const STAGES = {
 
 export const PIPELINE = ['inprocess', 'background_check', 'decision_pending', 'accepted', 'rejected']
 
+export const BRANCHES = ['Phase 6', 'CC', 'Bahria Town', 'Cloud Kitchen', 'Valencia', 'Johar Town', 'Emporium']
+
 export const FIELD_TYPES = {
   short_text: { label: 'Short text' },
   long_text:  { label: 'Long text' },

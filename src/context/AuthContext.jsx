@@ -42,9 +42,9 @@ export function AuthProvider({ children }) {
   }, [])
   const signOut = () => supabase.auth.signOut()
   // Calls the secure Edge Function to create a user (admin only, enforced server-side)
-  async function createUser({ email, password, full_name, role, branch }) {
+  async function createUser({ email, password, full_name, role, branch, branches }) {
     const { data, error } = await supabase.functions.invoke('admin-create-user', {
-      body: { email, password, full_name, role, branch },
+      body: { email, password, full_name, role, branch, branches },
     })
     if (error) {
       let msg = error.message

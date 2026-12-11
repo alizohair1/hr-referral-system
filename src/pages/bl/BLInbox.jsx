@@ -140,12 +140,6 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
         .eq('id', referral.id)
       if (error) throw error
 
-      await supabase.from('referral_events').insert({
-        referral_id: referral.id,
-        from_stage:  'inbox',
-        to_stage:    'rejected',
-        note:        'No Show — marked by BL',
-      })
 
       onSubmitted?.()
       onClose()
@@ -160,7 +154,7 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
         <div className="sticky top-0 bg-ink text-paper px-6 py-4 flex items-center justify-between">
           <div>
             <div className="font-display text-lg font-700">{referral.candidate_name}</div>
-            <div className="text-white/60 text-sm">Sent by HR · OJE required</div>
+            <div className="text-white/60 text-sm">Sent to your branch · OJE required</div>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={markNoShow} disabled={busy}
@@ -176,7 +170,7 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
 
           {/* Status banner */}
           <div className="bg-accent/10 border border-accent/30 px-4 py-3 text-sm text-accent font-medium rounded">
-            HR has sent this candidate for OJE evaluation. Fill the OJE form below and send back.
+            This candidate was sent to your branch for OJE evaluation. Fill the OJE form below and send back.
           </div>
 
           {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
@@ -184,7 +178,7 @@ function InboxDrawer({ referral, onClose, onSubmitted }) {
           {/* HR Interview answers */}
           {hrEntries.length > 0 && (
             <section>
-              <h3 className="font-mono text-xs uppercase tracking-widest text-gray-500 mb-2">HR Interview Details</h3>
+              <h3 className="font-mono text-xs uppercase tracking-widest text-gray-500 mb-2">Interview Details</h3>
               <div className="ledger-tight p-4 space-y-1">
                 {hrEntries.map((a, i) => (
                   <div key={i} className="flex justify-between gap-4 py-2 border-b border-[#eee]">
@@ -258,12 +252,12 @@ export default function BLInbox() {
     <div className="space-y-6">
       <header>
         <div className="font-mono text-xs uppercase tracking-widest text-gray-500">Branch leader</div>
-        <h1 className="font-display text-3xl font-700 mt-1">HR Inbox</h1>
-        <p className="text-sm text-gray-500 mt-1">Applications sent by HR for OJE evaluation at your branch.</p>
+        <h1 className="font-display text-3xl font-700 mt-1">OJE Inbox</h1>
+        <p className="text-sm text-gray-500 mt-1">Applications sent for OJE evaluation at your branch.</p>
       </header>
 
       {rows.length === 0
-        ? <Empty title="No pending OJE requests" hint="HR will send candidates here when they need an on-the-job evaluation." />
+        ? <Empty title="No pending OJE requests" hint="Candidates appear here when they need an on-the-job evaluation." />
         : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {rows.map((r) => (
@@ -276,8 +270,7 @@ export default function BLInbox() {
                 <div className="text-sm text-gray-600 mt-0.5">{r.position || '—'}</div>
                 <div className="mt-3 pt-3 border-t border-[#eee] flex items-center justify-between text-xs">
                   <span className="bg-accent/10 text-accent font-mono px-2 py-0.5 rounded">OJE Required</span>
-                  <span className="text-gray-400">from HR</span>
-                </div>
+                                  </div>
               </button>
             ))}
           </div>

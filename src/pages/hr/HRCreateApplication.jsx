@@ -2,12 +2,10 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { INTERVIEW_FIELDS, IV_RATING_IDS, IV_SCORE_FORMULA } from '../../lib/constants'
+import { BRANCHES, INTERVIEW_FIELDS, IV_RATING_IDS, IV_SCORE_FORMULA } from '../../lib/constants'
 import { Button, Field, inputCls, Spinner } from '../../components/ui'
 import { uploadCv, validateCv, ACCEPTED_CV, MAX_CV_MB } from '../../lib/cv'
 import { UploadCloud, CheckCircle2, X } from 'lucide-react'
-
-const BRANCHES = ['Phase 6', 'CC', 'Bahria Town', 'Cloud Kitchen', 'Valencia', 'Johar Town', 'Emporium']
 
 function RatingInput({ value, onChange }) {
   return (
@@ -87,6 +85,9 @@ function FileUploadField({ label, accept, file, onFile, onClear, hint }) {
 export default function HRCreateApplication() {
   const { profile } = useAuth()
   const nav = useNavigate()
+  const isOL = profile?.role === 'ol'
+  const branchOptions = isOL ? profile.branches ?? [] : BRANCHES
+  const home = isOL ? '/ol' : '/hr/board'
   const [candidateName, setCandidateName] = useState('')
   const [branch, setBranch]               = useState('')
   const [answers, setAnswers]             = useState({})
@@ -110,13 +111,6 @@ export default function HRCreateApplication() {
     const e = validateCv(file)
     if (e) { setErr(e); return }
     setErr(''); setCv(file)
-  }
-
-  function handlePhoto(file) {
-    if (!file) return
-    const e = validatePhoto(file)
-    if (e) { setErr(e); return }
-    setErr(''); setPhoto(file)
   }
 
   async function submit(e) {
@@ -150,7 +144,7 @@ export default function HRCreateApplication() {
       if (error) throw error
       setDoneType('sent')
       setDone(true)
-      setTimeout(() => nav('/hr/board'), 1500)
+      setTimeout(() => nav(home), 1500)
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
 
@@ -216,7 +210,7 @@ export default function HRCreateApplication() {
   return (
     <div className="max-w-2xl">
       <header className="mb-6">
-        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">HR panel</div>
+        <div className="font-mono text-xs uppercase tracking-widest text-gray-500">{isOL ? 'Operations' : 'HR panel'}</div>
         <h1 className="font-display text-3xl font-700 mt-1">Create Application</h1>
         <p className="text-sm text-gray-500 mt-1">Fill the interview form and assign to a branch BL for OJE.</p>
       </header>
@@ -228,9 +222,12 @@ export default function HRCreateApplication() {
         <Field label="Assign to branch (required for Send to BL)">
           <select className={inputCls} value={branch} onChange={(e) => setBranch(e.target.value)}>
             <option value="">Select branch…</option>
-            {BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
+            {branchOptions.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         </Field>
+        {isOL && branchOptions.length === 0 && (
+          <p className="text-sm text-clay">No branches are assigned to you yet. Ask your admin.</p>
+        )}
 
         <div className="border-t border-[#e4e2db] pt-5">
           <div className="font-mono text-[11px] uppercase tracking-widest text-gray-400 mb-4">Interview Form</div>
@@ -259,10 +256,12 @@ export default function HRCreateApplication() {
           <Button type="submit" disabled={busy}>
             {busy ? <Spinner /> : 'Send to branch BL'}
           </Button>
-          <Button type="button" variant="reject" disabled={busy} onClick={notRecommended}>
-            {busy ? <Spinner /> : 'Not Recommended'}
-          </Button>
-          <Button type="button" variant="ghost" onClick={() => nav('/hr/board')}>Cancel</Button>
+          {!isOL && (
+            <Button type="button" variant="reject" disabled={busy} onClick={notRecommended}>
+              {busy ? <Spinner /> : 'Not Recommended'}
+            </Button>
+          )}
+          <Button type="button" variant="ghost" onClick={() => nav(home)}>Cancel</Button>
         </div>
       </form>
     </div>

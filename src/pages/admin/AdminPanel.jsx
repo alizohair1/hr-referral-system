@@ -5,10 +5,26 @@ import { useAuth } from '../../context/AuthContext'
 import { Stat, Spinner, Button, Field, inputCls } from '../../components/ui'
 import FormBuilder from '../../components/FormBuilder'
 import { UserPlus, CheckCircle2, Pencil, Trash2, X, KeyRound } from 'lucide-react'
-import { STAGES } from '../../lib/constants'
+import { STAGES, BRANCHES } from '../../lib/constants'
 
-const EMPTY = { full_name: '', email: '', password: '', role: 'bl', branch: '' }
-const BRANCHES = ['Phase 6', 'CC', 'Bahria Town', 'Cloud Kitchen', 'Valencia', 'Johar Town', 'Emporium']
+const EMPTY = { full_name: '', email: '', password: '', role: 'bl', branch: '', branches: [] }
+
+function BranchPicker({ value, onChange }) {
+  return (
+    <fieldset>
+      <legend className="font-mono text-xs uppercase tracking-wide text-gray-600">Branches</legend>
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        {BRANCHES.map(b => (
+          <label key={b} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={value.includes(b)}
+              onChange={() => onChange(value.includes(b) ? value.filter(x => x !== b) : [...value, b])} />
+            {b}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
 
 function ConfirmDialog({ message, onConfirm, onCancel }) {
   return (
@@ -93,6 +109,7 @@ export default function AdminPanel() {
   const [editErr, setEditErr]     = useState('')
   const [resetUser, setResetUser] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
+  const [deleteErr, setDeleteErr] = useState('')
 
   async function loadUsers() {
     const { data } = await supabase.from('profiles').select('*').order('created_at')
@@ -119,7 +136,7 @@ export default function AdminPanel() {
 
   function startEdit(u) {
     setEditUser(u)
-    setEditForm({ full_name: u.full_name, branch: u.branch || '', role: u.role })
+    setEditForm({ full_name: u.full_name, branch: u.branch || '', role: u.role, branches: u.branches || [] })
     setEditErr('')
   }
 
@@ -127,7 +144,7 @@ export default function AdminPanel() {
     e.preventDefault(); setEditErr(''); setEditBusy(true)
     try {
       const { error } = await supabase.from('profiles')
-        .update({ full_name: editForm.full_name, branch: editForm.branch, role: editForm.role })
+        .update({ full_name: editForm.full_name, branch: editForm.branch, role: editForm.role, branches: editForm.branches })
         .eq('id', editUser.id)
       if (error) throw error
       setEditUser(null); await loadUsers()
@@ -135,13 +152,21 @@ export default function AdminPanel() {
   }
 
   async function deleteUser(id) {
-    await supabase.from('profiles').delete().eq('id', id)
-    await loadUsers(); setConfirmDelete(null)
+    setDeleteErr(''); setConfirmDelete(null)
+    const { error } = await supabase.functions.invoke('admin-delete-user', { body: { user_id: id } })
+    if (error) {
+      const body = await error.context?.json?.().catch(() => null)
+      return setDeleteErr(body?.error || error.message)
+    }
+    await loadUsers()
   }
 
   async function deleteApplication(id) {
-    await supabase.from('referrals').delete().eq('id', id)
-    await reloadReferrals(); setConfirmDelete(null)
+    setDeleteErr(''); setConfirmDelete(null)
+    // RLS blocks a delete silently, so ask for the deleted rows back
+    const { data, error } = await supabase.from('referrals').delete().eq('id', id).select('id')
+    if (error || !data.length) return setDeleteErr(error?.message || 'Not deleted: the database did not allow it.')
+    await reloadReferrals()
   }
 
   if (loading) return <div className="grid place-items-center py-20"><Spinner /></div>
@@ -184,15 +209,20 @@ export default function AdminPanel() {
               <select className={inputCls} value={nu.role} onChange={updNu('role')}>
                 <option value="bl">Branch Leader</option>
                 <option value="hr">HR</option>
+                <option value="ol">OL</option>
                 <option value="admin">Admin</option>
               </select>
             </Field>
-            <Field label="Branch">
-              <select className={inputCls} value={nu.branch} onChange={updNu('branch')}>
-                <option value="">Select branch…</option>
-                {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-            </Field>
+            {nu.role === 'ol'
+              ? <BranchPicker value={nu.branches} onChange={branches => setNu({ ...nu, branches })} />
+              : (
+                <Field label="Branch">
+                  <select className={inputCls} value={nu.branch} onChange={updNu('branch')}>
+                    <option value="">Select branch…</option>
+                    {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
+                  </select>
+                </Field>
+              )}
           </div>
           {createErr && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{createErr}</div>}
           {createOk  && <div className="text-sm text-moss bg-moss/10 border border-moss/30 px-3 py-2 flex items-center gap-2"><CheckCircle2 size={15}/>{createOk}</div>}
@@ -201,6 +231,8 @@ export default function AdminPanel() {
       </section>
 
       <FormBuilder />
+
+      {deleteErr && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{deleteErr}</div>}
 
       <section className="ledger overflow-hidden">
         <div className="p-6 pb-3">
@@ -222,13 +254,14 @@ export default function AdminPanel() {
               <tr key={u.id} className="border-t border-[#eee]">
                 <td className="px-6 py-3 font-medium">{u.full_name}</td>
                 <td className="px-4 py-3 hidden sm:table-cell text-gray-600">{u.email}</td>
-                <td className="px-4 py-3 hidden md:table-cell text-gray-600">{u.branch || '—'}</td>
+                <td className="px-4 py-3 hidden md:table-cell text-gray-600">{(u.role === 'ol' ? u.branches?.join(', ') : u.branch) || '—'}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <select value={u.role} onChange={e => setRole(u.id, e.target.value)}
                       className="px-2 py-1.5 border border-[#d8d6cf] bg-white text-sm">
                       <option value="bl">BL</option>
                       <option value="hr">HR</option>
+                      <option value="ol">OL</option>
                       <option value="admin">Admin</option>
                     </select>
                     {savingId === u.id && <Spinner />}
@@ -305,16 +338,21 @@ export default function AdminPanel() {
               <Field label="Full name" required>
                 <input className={inputCls} value={editForm.full_name} onChange={e => setEditForm({ ...editForm, full_name: e.target.value })} required />
               </Field>
-              <Field label="Branch">
-                <select className={inputCls} value={editForm.branch} onChange={e => setEditForm({ ...editForm, branch: e.target.value })}>
-                  <option value="">No branch</option>
-                  {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
-                </select>
-              </Field>
+              {editForm.role === 'ol'
+                ? <BranchPicker value={editForm.branches} onChange={branches => setEditForm({ ...editForm, branches })} />
+                : (
+                  <Field label="Branch">
+                    <select className={inputCls} value={editForm.branch} onChange={e => setEditForm({ ...editForm, branch: e.target.value })}>
+                      <option value="">No branch</option>
+                      {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
+                    </select>
+                  </Field>
+                )}
               <Field label="Role">
                 <select className={inputCls} value={editForm.role} onChange={e => setEditForm({ ...editForm, role: e.target.value })}>
                   <option value="bl">Branch Leader</option>
                   <option value="hr">HR</option>
+                  <option value="ol">OL</option>
                   <option value="admin">Admin</option>
                 </select>
               </Field>

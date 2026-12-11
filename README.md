@@ -33,7 +33,7 @@ In the Admin panel → **Referral form fields** you can:
 - Mark fields required, reorder them (up/down), hide/show, edit, or delete
 - Dropdown/checkbox fields take one option per line
 
-Answers are stored per-referral in a JSON column, with a label snapshot so the HR view stays correct even if a field is later renamed or removed. The schema seeds the original fields (email, phone, position, experience, company, notes) so nothing is lost — edit or delete them as you like.
+Answers are stored per-referral in a JSON column, with a label snapshot so the HR view stays correct even if a field is later renamed or removed.
 
 ## Your logo
 Drop a file named **`logo.png`** into the **`public/`** folder. It appears on the login page automatically. Transparent PNG works best (the panel is dark). If absent, the app just shows the text title — no broken image. See `public/README-LOGO.txt`.
@@ -63,6 +63,8 @@ Install the Supabase CLI (https://supabase.com/docs/guides/cli), then from the p
 supabase login
 supabase link --project-ref YOUR_PROJECT_REF      # ref is in your project URL/settings
 supabase functions deploy admin-create-user
+supabase functions deploy admin-reset-password
+supabase functions deploy admin-delete-user
 ```
 The function automatically has access to `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` — these are provided by Supabase, you don't set them yourself. **Never put the service-role key in the frontend or in Vercel.**
 

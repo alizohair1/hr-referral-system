@@ -36,11 +36,11 @@ Deno.serve(async (req) => {
     }
 
     // 3. Validate input
-    const { email, password, full_name, role, branch } = await req.json()
+    const { email, password, full_name, role, branch, branches } = await req.json()
     if (!email || !password || !full_name || !role) {
       return json({ error: 'email, password, full_name and role are required' }, 400)
     }
-    if (!['bl', 'hr', 'admin'].includes(role)) {
+    if (!['bl', 'hr', 'admin', 'ol'].includes(role)) {
       return json({ error: 'Invalid role' }, 400)
     }
     if (String(password).length < 6) {
@@ -53,9 +53,23 @@ Deno.serve(async (req) => {
       email,
       password,
       email_confirm: true, // admin-created accounts are pre-confirmed
-      user_metadata: { full_name, role, branch: branch ?? null, must_change_password: true },
+      user_metadata: { full_name },
     })
     if (error) return json({ error: error.message }, 400)
+
+    // the signup trigger creates a plain 'bl' profile; set the real values here
+    const { error: profileErr } = await admin.from('profiles')
+      .update({
+        role,
+        branch: role === 'ol' ? null : branch || null,
+        branches: role === 'ol' && Array.isArray(branches) ? branches : [],
+        must_change_password: true,
+      })
+      .eq('id', data.user.id)
+    if (profileErr) {
+      await admin.auth.admin.deleteUser(data.user.id)
+      return json({ error: profileErr.message }, 400)
+    }
 
     return json({ user: { id: data.user?.id, email: data.user?.email } }, 200)
   } catch (e) {

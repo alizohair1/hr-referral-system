@@ -379,7 +379,7 @@ function ReferralDrawer({ referral, onClose, canAct }) {
   const isNoShow          = referral.decision_reason === 'No Show'
 
   const hrInitiatedAnswers = isHRInitiated
-    ? Object.entries(rawAnswers).filter(([k]) => k !== 'hr_interview').map(([, v]) => v)
+    ? Object.entries(rawAnswers).filter(([k]) => k.startsWith('iv_')).map(([, v]) => v)
         .filter((a) => a && a.value != null && a.value !== '')
     : []
 

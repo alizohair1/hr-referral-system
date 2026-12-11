@@ -8,6 +8,8 @@ import {
   IV_RATING_IDS,  IV_SCORE_FORMULA,
 } from '../../lib/constants'
 import { Button, Field, inputCls, Spinner } from '../../components/ui'
+import { DynamicField } from '../../components/DynamicField'
+import { useFormFields } from '../../hooks/useFormFields'
 import {
   uploadCv, validateCv, ACCEPTED_CV, MAX_CV_MB,
 } from '../../lib/cv'
@@ -123,6 +125,7 @@ export default function ReferForm() {
   const [busy, setBusy]       = useState(false)
   const [err, setErr]         = useState('')
   const [done, setDone]       = useState(false)
+  const { fields: customFields, loading: fieldsLoading } = useFormFields({ activeOnly: true })
 
   const setAns = (id) => (val) => setAnswers((a) => ({ ...a, [id]: val }))
 
@@ -157,6 +160,10 @@ export default function ReferForm() {
         const empty = v == null || v === '' || v === 0
         if (empty) throw new Error(`Please fill: ${f.label}`)
       }
+      // native `required` doesn't cover checkbox groups
+      for (const f of customFields) {
+        if (f.required && !answers[f.id]?.length) throw new Error(`Please fill: ${f.label}`)
+      }
       if (!name.trim()) throw new Error('Candidate name is required.')
 
       let cv_path = null, cv_name = null, cv_mime = null
@@ -170,6 +177,10 @@ export default function ReferForm() {
         const v = answers[f.id]
         if (v !== undefined && v !== '' && v !== 0)
           answerSnapshot[f.id] = { label: f.label, type: f.type, value: v }
+      }
+      for (const f of customFields) {
+        const v = answers[f.id]
+        if (v?.length) answerSnapshot[f.id] = { label: f.label, type: f.field_type, value: v }
       }
 
       const { error } = await supabase.from('referrals').insert({
@@ -198,7 +209,7 @@ export default function ReferForm() {
       <header className="mb-6">
         <div className="font-mono text-xs uppercase tracking-widest text-gray-500">New referral</div>
         <h1 className="font-display text-3xl font-700 mt-1">Refer a Candidate</h1>
-        <p className="text-sm text-gray-500 mt-1">Fill both forms, upload CV and photo, then send to HR.</p>
+        <p className="text-sm text-gray-500 mt-1">Fill both forms, upload the CV, then send to HR.</p>
       </header>
 
       <form onSubmit={submit} className="ledger p-6 space-y-5">
@@ -232,6 +243,15 @@ export default function ReferForm() {
           })}
         </div>
 
+        {customFields.length > 0 && (
+          <>
+            <SectionHeader title="Additional questions" />
+            <div className="space-y-5">
+              {customFields.map((f) => <DynamicField key={f.id} field={f} value={answers[f.id]} onChange={setAns(f.id)} />)}
+            </div>
+          </>
+        )}
+
         <SectionHeader title="CV / Resume" />
         <FileUploadField
           label="Upload CV"
@@ -245,7 +265,7 @@ export default function ReferForm() {
         {err && <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-3 py-2">{err}</div>}
 
         <div className="flex gap-3 pt-2">
-          <Button type="submit" disabled={busy}>{busy ? <Spinner /> : 'Send to HR'}</Button>
+          <Button type="submit" disabled={busy || fieldsLoading}>{busy ? <Spinner /> : 'Send to HR'}</Button>
           <Button type="button" variant="ghost" onClick={() => nav('/bl')}>Cancel</Button>
         </div>
       </form>

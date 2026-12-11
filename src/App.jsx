@@ -15,6 +15,7 @@ import HRBoard from './pages/hr/HRBoard'
 import HRAllApplications from './pages/hr/HRAllApplications'
 import HRCreateApplication from './pages/hr/HRCreateApplication'
 
+import OLApplications from './pages/ol/OLApplications'
 import AdminPanel from './pages/admin/AdminPanel'
 
 function Guard({ allow, children }) {
@@ -34,6 +35,7 @@ function Home() {
   if (profile.must_change_password) return <Navigate to="/change-password" replace />
   if (profile.role === 'bl')    return <Navigate to="/bl" replace />
   if (profile.role === 'hr')    return <Navigate to="/hr" replace />
+  if (profile.role === 'ol')    return <Navigate to="/ol" replace />
   if (profile.role === 'admin') return <Navigate to="/admin" replace />
   return <Navigate to="/login" replace />
 }
@@ -57,6 +59,11 @@ export default function App() {
         <Route path="/hr/board"            element={<HRBoard />} />
         <Route path="/hr/applications"     element={<HRAllApplications />} />
         <Route path="/hr/create"           element={<HRCreateApplication />} />
+      </Route>
+
+      <Route element={<Guard allow={['ol']}><Layout /></Guard>}>
+        <Route path="/ol"        element={<OLApplications />} />
+        <Route path="/ol/create" element={<HRCreateApplication />} />
       </Route>
 
       <Route element={<Guard allow={['admin']}><Layout /></Guard>}>

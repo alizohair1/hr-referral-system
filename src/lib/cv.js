@@ -45,14 +45,6 @@ export async function uploadCv(file, userId) {
   return { path, originalName: file.name, mime: file.type, kind: 'cv' }
 }
 
-export async function uploadPhoto(file, userId) {
-  const ext       = file.name.split('.').pop().toLowerCase()
-  const path      = `${userId}/${Date.now()}_photo.${ext}`
-  const { error } = await supabase.storage.from('cvs').upload(path, file)
-  if (error) throw error
-  return { path, originalName: file.name, mime: file.type, kind: 'photo' }
-}
-
 export async function getCvObjectUrl(path, mime) {
   if (!path) return null
   try {
@@ -73,17 +65,6 @@ export async function getCvObjectUrl(path, mime) {
       }
       return URL.createObjectURL(new Blob(chunks, { type: mime || 'application/octet-stream' }))
     }
-    return URL.createObjectURL(data)
-  } catch {
-    return null
-  }
-}
-
-export async function getPhotoObjectUrl(path) {
-  if (!path) return null
-  try {
-    const { data, error } = await supabase.storage.from('cvs').download(path)
-    if (error || !data) return null
     return URL.createObjectURL(data)
   } catch {
     return null
