@@ -359,6 +359,7 @@ function ReferralDrawer({ referral, onClose, canAct }) {
               <Row label="Referred by" value={referral.referrer?.full_name} />
               <Row label="Branch"      value={referral.branch || referral.referrer?.branch} />
               <Row label="Claimed by"  value={referral.claimer?.full_name || '—'} />
+              <Row label="Onboarding"  value={referral.onboarding_sent_at && `Sent ${new Date(referral.onboarding_sent_at).toLocaleString()}`} />
             </div>
           </section>
 

@@ -1,10 +1,11 @@
 import { useState, useMemo } from 'react'
+import { supabase } from '../../lib/supabase'
 import { useReferrals } from '../../hooks/useReferrals'
 import { useFormFields } from '../../hooks/useFormFields'
 import { STAGES } from '../../lib/constants'
 import { Spinner, StageBadge } from '../../components/ui'
 import ReferralDrawer from '../../components/ReferralDrawer'
-import { Search, X, Download } from 'lucide-react'
+import { Search, X, Download, Send } from 'lucide-react'
 
 function blName(r) {
   if (r.referrer?.full_name) return r.referrer.full_name
@@ -48,7 +49,7 @@ function downloadCSV(rows, fields) {
 const ALL = 'all'
 
 export default function HRAllApplications() {
-  const { rows, loading }           = useReferrals()
+  const { rows, loading, reload }   = useReferrals()
   const { interview }               = useFormFields()
   const [sel, setSel]               = useState(null)
   const [selected, setSelected]     = useState(new Set()) // selected row ids
@@ -57,6 +58,8 @@ export default function HRAllApplications() {
   const [branch, setBranch]         = useState(ALL)
   const [dateFrom, setDateFrom]     = useState('')
   const [dateTo, setDateTo]         = useState('')
+  const [sending, setSending]       = useState(false)
+  const [report, setReport]         = useState(null) // { error } | { results }
 
   const branches = useMemo(() => {
     const set = new Set()
@@ -113,6 +116,26 @@ export default function HRAllApplications() {
     })
   }
 
+  // accepted applicants that haven't gone to onboarding yet
+  const sendable = filtered.filter(r => selected.has(r.id) && r.stage === 'accepted' && !r.onboarding_sent_at)
+
+  async function sendToOnboarding() {
+    if (!confirm(`Send ${sendable.length} accepted applicant${sendable.length === 1 ? '' : 's'} to the onboarding team?`)) return
+    setSending(true); setReport(null)
+    const { data, error } = await supabase.functions.invoke('handoff-to-onboarding', {
+      body: { referral_ids: sendable.map(r => r.id) },
+    })
+    setSending(false)
+    if (error || data?.error) {
+      let msg = data?.error || error.message
+      try { const ctx = await error?.context?.json(); if (ctx?.error) msg = ctx.error } catch {}
+      return setReport({ error: msg })
+    }
+    setReport({ results: data.results })
+    setSelected(new Set())
+    reload()
+  }
+
   function handleDownload() {
     const toDownload = filtered.filter(r => selected.has(r.id))
     if (toDownload.length === 0) return
@@ -133,15 +156,45 @@ export default function HRAllApplications() {
           <p className="text-sm text-gray-500 mt-1">{filtered.length} of {rows.length} applications</p>
         </div>
 
-        {/* Download button — shown when rows are selected */}
-        {someSelected && (
-          <button onClick={handleDownload}
-            className="flex items-center gap-2 px-4 py-2.5 bg-accent text-white text-sm font-medium hover:bg-accent/90 transition">
-            <Download size={15} />
-            Download {selectedCount} selected
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {sendable.length > 0 && (
+            <button onClick={sendToOnboarding} disabled={sending}
+              className="flex items-center gap-2 px-4 py-2.5 bg-moss text-white text-sm font-medium hover:bg-moss/90 transition disabled:opacity-50">
+              {sending ? <Spinner /> : <Send size={15} />}
+              Send {sendable.length} to onboarding
+            </button>
+          )}
+          {/* Download button — shown when rows are selected */}
+          {someSelected && (
+            <button onClick={handleDownload}
+              className="flex items-center gap-2 px-4 py-2.5 bg-accent text-white text-sm font-medium hover:bg-accent/90 transition">
+              <Download size={15} />
+              Download {selectedCount} selected
+            </button>
+          )}
+        </div>
       </header>
+
+      {report?.error && (
+        <div className="text-sm text-clay bg-clay/10 border border-clay/30 px-4 py-3">{report.error}</div>
+      )}
+      {report?.results && (
+        <div className="text-sm bg-moss/10 border border-moss/30 px-4 py-3 space-y-1">
+          <div className="font-medium text-moss">
+            {report.results.filter(x => x.status === 'created').length} sent to onboarding
+          </div>
+          {report.results.filter(x => x.status !== 'created').map(x => (
+            <div key={x.referral_id} className="text-gray-600">
+              {x.name || x.referral_id}: {x.status === 'already_sent' ? 'already sent' : x.error || x.status}
+            </div>
+          ))}
+          {report.results.filter(x => x.missing?.length).map(x => (
+            <div key={x.referral_id} className="text-gray-600">
+              {x.name}: no {x.missing.join(', ')} on file — onboarding HR will need to fill it in
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* ── Filters ── */}
       <div className="ledger p-4 space-y-3">
@@ -223,6 +276,7 @@ export default function HRAllApplications() {
                     <td className="px-4 py-3 text-gray-500 cursor-pointer" onClick={() => setSel(r)}>{r.referrer?.branch || r.branch || '—'}</td>
                     <td className="px-4 py-3 cursor-pointer" onClick={() => setSel(r)}>
                       <StageBadge stage={r.bl_oje_pending ? 'sent_to_bl' : r.stage} />
+                      {r.onboarding_sent_at && <span className="ml-2 font-mono text-xs text-moss">→ onboarding</span>}
                     </td>
                     <td className="px-4 py-3 text-gray-500 cursor-pointer" onClick={() => setSel(r)}>{r.claimer?.full_name || '—'}</td>
                     <td className="px-5 py-3 text-right font-mono text-xs text-gray-400 cursor-pointer" onClick={() => setSel(r)}>

@@ -109,3 +109,16 @@ src/
 ## Notes
 - CVs live in a **private** storage bucket; the app fetches them through the authenticated Supabase client (RLS-protected), not public URLs.
 - All cross-role data access is enforced by **Row Level Security**, so a BL can never read another BL's or HR's data even via the API.
+
+---
+
+## Sending accepted applicants to onboarding
+
+On **All applications**, tick one or more **Accepted** applicants and press **Send N to onboarding**. The `handoff-to-onboarding` Edge Function reads each applicant's name, email, phone, CNIC, position, employment type and branch from the form answers and queues them in the onboarding app. It creates no login and sends no email: onboarding HR adds salary and creates the login there. Sent applicants show **→ onboarding** and can't be sent twice.
+
+One-time setup:
+1. Run the new `onboarding_sent_at` / `onboarding_sent_by` lines of `supabase/schema.sql` (safe to re-run the whole file).
+2. `supabase secrets set ONBOARDING_URL=https://<onboarding-app-domain> ONBOARDING_SECRET=<long random string>`
+3. `supabase functions deploy handoff-to-onboarding`
+
+`ONBOARDING_SECRET` must equal `REFERRAL_INTEGRATION_SECRET` in the onboarding app. Branch names are translated there (Phase 6 → DHA Phase 6, CC → DHA Phase 4, Cloud Kitchen → Gulberg).

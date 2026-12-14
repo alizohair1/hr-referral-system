@@ -72,6 +72,10 @@ alter table public.referrals add column if not exists assigned_branch  text;
 alter table public.referrals add column if not exists oje_submitted_at timestamptz;
 alter table public.referrals add column if not exists oje_submitted_by uuid references public.profiles(id);
 
+-- accepted applicants sent to the onboarding app (written by the handoff-to-onboarding function)
+alter table public.referrals add column if not exists onboarding_sent_at timestamptz;
+alter table public.referrals add column if not exists onboarding_sent_by uuid references public.profiles(id);
+
 -- ---------- AUDIT TRAIL ----------
 create table if not exists public.referral_events (
   id           uuid primary key default gen_random_uuid(),
