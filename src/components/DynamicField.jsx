@@ -54,7 +54,7 @@ export function DynamicField({ field, value, onChange }) {
     )
   }
 
-  const input = (props) => <input {...common} {...props} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+  const input = (props) => <input {...common} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...props} />
   let control
   if (type === 'long_text') control = <textarea {...common} rows={3} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
   else if (type === 'dropdown' || type === 'yesno') control = (
@@ -63,7 +63,10 @@ export function DynamicField({ field, value, onChange }) {
       {(type === 'yesno' ? ['Yes', 'No'] : opts).map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
   )
-  else control = input({ type: type === 'number' || type === 'date' ? type : 'text' })
+  // not type="number": its spinner arrows and scroll-wheel stepping change the value by accident,
+  // and it drops a CNIC's leading zero. Digits and one dot only.
+  else if (type === 'number') control = input({ type: 'text', inputMode: 'decimal', onChange: (e) => onChange(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1')) })
+  else control = input({ type: type === 'date' ? 'date' : 'text' })
 
   return <Field label={field.label} required={field.required}>{control}</Field>
 }
