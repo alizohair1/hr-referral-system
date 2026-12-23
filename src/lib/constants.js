@@ -16,11 +16,18 @@ export const FIELD_TYPES = {
   short_text: { label: 'Short text' },
   long_text:  { label: 'Long text' },
   number:     { label: 'Number' },
+  cnic:       { label: 'CNIC (adds dashes: 12345-1234567-1)' },
   dropdown:   { label: 'Dropdown (choose one)', hasOptions: true },
   checkboxes: { label: 'Multiple choice (checkboxes)', hasOptions: true },
   date:       { label: 'Date' },
   yesno:      { label: 'Yes / No' },
   rating:     { label: 'Rating (1–5, counts towards the score)' },
+}
+
+// 13 digits -> XXXXX-XXXXXXX-X, re-formatted from the digits on every keystroke
+export function formatCnic(raw) {
+  const d = String(raw ?? '').replace(/\D/g, '').slice(0, 13)
+  return [d.slice(0, 5), d.slice(5, 12), d.slice(12)].filter(Boolean).join('-')
 }
 
 // where the automatic score is stored for each form

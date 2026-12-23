@@ -1,4 +1,5 @@
 import { Field, inputCls } from './ui'
+import { formatCnic } from '../lib/constants'
 
 export const isEmpty = (v) => v == null || v === '' || v === 0 || (Array.isArray(v) && v.length === 0)
 
@@ -62,6 +63,11 @@ export function DynamicField({ field, value, onChange }) {
       <option value="">Select…</option>
       {(type === 'yesno' ? ['Yes', 'No'] : opts).map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
+  )
+  else if (type === 'cnic') control = (
+    <input {...common} type="text" inputMode="numeric" autoComplete="off" maxLength={15}
+      placeholder="12345-1234567-1" pattern="\d{5}-\d{7}-\d" title="13 digits, like 12345-1234567-1"
+      value={formatCnic(value)} onChange={(e) => onChange(formatCnic(e.target.value))} />
   )
   // not type="number": its spinner arrows and scroll-wheel stepping change the value by accident,
   // and it drops a CNIC's leading zero. Digits and one dot only.
